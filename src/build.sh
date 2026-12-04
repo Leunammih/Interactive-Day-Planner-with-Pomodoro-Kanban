@@ -19,7 +19,11 @@ assert src.count("</head>")>=1
 src=src.replace("</head>",head+"</head>",1)
 # wording: the account is now the GitHub sync
 src=src.replace("Synced to your account","Synced").replace("Account not reachable yet · saved on device","Sync not reachable · saved on device")
+import time, json
+ver=time.strftime("%Y%m%d%H%M%S", time.gmtime())
+src=src.replace("__APP_VERSION__", ver)
 open("../docs/index.html","w",encoding="utf8").write(src)
+open("../docs/version.json","w").write(json.dumps({"v": ver}))
 PY
 cp shim.js sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png "$OUT"/
 touch "$OUT/.nojekyll"
