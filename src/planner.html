@@ -382,6 +382,8 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 #updBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100% - 32px));width:max-content;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14.5px}
 #updBar span{flex:1}
 #updBar .x{border:0;background:transparent;font-size:20px;color:var(--muted);width:30px;height:30px}
+.dtform{margin-top:10px}
+.dtpick{margin:10px 0}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -1359,7 +1361,8 @@ function emptyHTML(){
     <p class="hint">Build it from ${prev ? shortDate(prev) : "your morning routine"} with your usual Pomodoro rhythm, use your saved template, or start block by block.</p>
     <div class="btnrow">
       <button class="btn primary" data-act="buildDay" data-v="${prev || ""}">Build my usual day</button>
-      ${S.template ? `<button class="btn" data-act="fromTemplate">Use my template</button>` : ""}
+      ${S.template && S.template.rows && S.template.rows.length ? `<button class="btn" data-act="fromTemplate">Use my template</button>` : ""}
+      ${dtypes().map(t => `<button class="btn" data-sx="dtUse" data-v="${t.id}">${esc((t.icon || "🗓") + " " + t.name)}</button>`).join("")}
       ${prev ? `<button class="btn" data-act="copyPrev" data-v="${prev}">Copy plan from ${esc(shortDate(prev))}</button>` : ""}
       <button class="btn" data-act="addEnd">+ First block</button>
     </div></div>`;
@@ -1381,10 +1384,10 @@ function renderPlanOrActual(d){
   } else top += `<div class="note"><p>Tap a block to log the real time, what you did, energy and concentration. Amber dashed blocks came up during the day.</p></div>`;
   const list = `<ol class="tl">${rows.map(r => itemHTML(r, d, ctx)).join("")}</ol>`;
   const add = S.view === "plan"
-    ? (seqBar() + `<div class="addbar"><button class="btn" data-act="addEnd">+ Add block</button><button class="btn ghost" data-act="saveTemplate">Save as my template</button></div>`)
-    : `<div class="addbar"><button class="btn came" data-act="cameUpEnd">+ Something came up</button></div>`;
+    ? (seqBar() + `<div class="addbar"><button class="btn" data-act="addEnd">+ Add block</button><button class="btn ghost" data-act="saveTemplate">Save as my template</button><button class="btn ghost" data-sx="dtOpen">🗓 Save as a day type</button></div>` + dtFormHTML())
+    : `<div class="addbar"><button class="btn came" data-act="cameUpEnd">+ Something came up</button><button class="btn ghost" data-sx="dtOpen">🗓 Save how today went as a day type</button></div>` + dtFormHTML();
   const qb = S.view === "actual" ? `<div class="qbar"><input type="search" id="dayQ" autocomplete="off" placeholder="🔎 Search your days and the backlog" value="${esc(S.dayQ || "")}" aria-label="Search">${S.dayQ ? `<button type="button" class="x" data-act="qClear" aria-label="Clear search">×</button>` : ""}</div><div class="qres" id="dayQr">${dayQHTML()}</div>` : "";
-  return top + qb + priosHTML(d) + list + add + `<div class="foot" data-slot="foot">${footHTML(d, ctx)}</div>`;
+  return top + qb + dtPickHTML(d) + priosHTML(d) + list + add + `<div class="foot" data-slot="foot">${footHTML(d, ctx)}</div>`;
 }
 
 /* ---------- review ---------- */
@@ -3269,6 +3272,44 @@ setTimeout(checkUpdate, 5000); setInterval(() => { if (document.visibilityState 
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 /* the second reload happens by itself after the first one, so one tap is enough */
 try { if (sessionStorage.getItem("dayStructure.reload2") === "1") { sessionStorage.setItem("dayStructure.reload2", "2"); setTimeout(() => { $("#reloadBtn").click(); }, 1200); } else if (sessionStorage.getItem("dayStructure.reload2") === "2") { sessionStorage.removeItem("dayStructure.reload2"); setTimeout(() => toast("You're on the newest version"), 800); } } catch(e){}
+/* v36: day types: save a day's blocks under a name (Long day, Day off, Morning off …) and start or switch a day from one */
+const DT_SUG = [["🌅", "Early start, work into the afternoon, then activity"], ["🌙", "Short day, activity in the evening"], ["⏳", "Long day, early start, late finish"], ["🏖️", "Day off, leisure and activities"], ["☀️", "Morning off"], ["🌇", "Afternoon and evening off"], ["⚖️", "Half work, half leisure"], ["🧳", "Travel day"]];
+function dtypes(){ return (S.template && Array.isArray(S.template.types)) ? S.template.types : []; }
+function dtRowsFrom(d, actual){
+  if (!actual) return planRows(d).map(r => ({kind:r.kind, planStart:r.planStart, planDur:r.planDur, type:r.type, content:r.content, fixed:!!r.fixed, category:r.category, choices:r.choices, items:r.items, tasks:(r.tasks || []).filter(t => (t.lvl || 0) === 0 && !t.pick).map(t => ({name:t.name, est:t.est}))}));
+  const ctx = computeActual(d);
+  return d.rows.filter(r => r.status !== "skipped").map(r => { const c = ctx[r.id] || {start: r.planStart, dur: r.planDur}, k = r.actualKind || r.kind;
+    return {kind:k, planStart:c.start, planDur:c.dur, type:r.actualKind ? (r.actualType || "") : r.type, content:r.revised || r.content, fixed:!!r.fixed, category:r.category, choices:r.choices, items:r.items, tasks:k === "pomodoro" ? (r.tasks || []).filter(t => (t.lvl || 0) === 0 && !t.pick).map(t => ({name:"", est:t.est})) : []}; }).sort((a, b) => a.planStart - b.planStart);
+}
+function dtFormHTML(){ if (!S.dtForm || S.dtForm.date !== S.date || S.dtForm.view !== S.view) return ""; const f = S.dtForm, ts = dtypes();
+  return `<div class="kform dtform"><b>${S.view === "actual" ? "Save how today went" : "Save this plan"} as a day type</b>
+    <div class="kfrow"><input type="text" id="dt-icon" data-dt="icon" value="${esc(f.icon || "🗓")}" aria-label="Emoji" maxlength="8"><input type="text" id="dt-name" data-dt="name" autocomplete="off" value="${esc(f.name || "")}" placeholder="Name, e.g. Long day" aria-label="Name of the day type"></div>
+    <div class="ideas">${DT_SUG.filter(([, n]) => !ts.some(t => t.name === n)).map(([e, n]) => `<button type="button" class="lib" data-sx="dtSug" data-v="${esc(n)}" data-e="${e}">${e} ${esc(n)}</button>`).join("")}</div>
+    <div class="btnrow"><button type="button" class="btn primary" data-sx="dtSave">Save day type</button><button type="button" class="btn" data-sx="dtClose">Close</button></div>
+    ${ts.length ? `<div class="ideas"><span class="hint" style="width:100%;text-align:left">Your day types. Same name replaces it, × removes it:</span>${ts.map(t => `<span class="lib kown">${esc((t.icon || "🗓") + " " + t.name)} <small class="hint">${t.rows.length} blocks</small><button type="button" class="x" data-sx="dtDel" data-v="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></span>`).join("")}</div>` : ""}</div>`; }
+function dtPickHTML(d){ const ts = dtypes(); if (!ts.length) return "";
+  const conf = S.dtConfirm && S.dtConfirm.date === S.date ? ts.find(t => t.id === S.dtConfirm.id) : null;
+  return `<details class="sub dtpick" data-sub="dtpick" ${SUBOPEN.dtpick || conf ? "open" : ""}><summary><span>🗓 Use a day type</span><span class="cnt">${ts.length}</span></summary><div class="subb">
+    ${conf ? `<div class="note"><p>Replace this day's ${d.rows.length} blocks with “${esc(conf.name)}”? Your main tasks stay. ↶ undoes it.</p><div class="btnrow"><button class="btn primary" data-sx="dtUse" data-v="${conf.id}" data-ok="1">Replace</button><button class="btn" data-sx="dtNo">Cancel</button></div></div>` : ""}
+    <div class="ideas">${ts.map(t => `<button type="button" class="lib" data-sx="dtUse" data-v="${t.id}">${esc((t.icon || "🗓") + " " + t.name)}</button>`).join("")}</div></div></details>`; }
+function dtSave(){ const f = S.dtForm, d = curDay(); if (!f || !d) return; const name = ($("#dt-name").value || "").trim(); if (!name) { $("#dt-name").focus(); return; }
+  const rows = dtRowsFrom(d, S.view === "actual"); if (!rows.length) { toast("This day has no blocks to save yet"); return; }
+  S.template = S.template || {rows: []}; S.template.types = dtypes().filter(t => t.name.toLowerCase() !== name.toLowerCase());
+  const icon = ($("#dt-icon").value || "").trim() || "🗓"; S.template.types.push({id: uid(), name, icon, rows, savedAt: Date.now(), from: S.date});
+  touchTemplate(); S.dtForm = null; render(); toast("Saved " + icon + " " + name + " · " + rows.length + " blocks"); }
+function dtUse(id, ok){ const t = dtypes().find(x => x.id === id); if (!t) return; const day = getDay(S.date, true);
+  if (day.rows.length && !ok) { S.dtConfirm = {id, date: S.date}; SUBOPEN.dtpick = true; render(); return; }
+  day.rows = t.rows.map(planOnly); S.dtConfirm = null; touch(S.date); render(); toast((t.icon || "🗓") + " " + t.name + " · adjust anything you like"); }
+document.addEventListener("click", e => { const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("dt")) return; const a = el.dataset.sx;
+  if (a === "dtOpen") { S.dtForm = S.dtForm && S.dtForm.date === S.date && S.dtForm.view === S.view ? null : {date: S.date, view: S.view, name: "", icon: "🗓"}; render(); setTimeout(() => { const i = $("#dt-name"); if (i) { i.focus(); i.scrollIntoView({block: "center", behavior: "smooth"}); } }, 40); return; }
+  if (a === "dtClose") { S.dtForm = null; render(); return; }
+  if (a === "dtSug") { const n = $("#dt-name"), ic = $("#dt-icon"); if (n) n.value = el.dataset.v; if (ic) ic.value = el.dataset.e; if (S.dtForm) { S.dtForm.name = el.dataset.v; S.dtForm.icon = el.dataset.e; } return; }
+  if (a === "dtSave") { dtSave(); return; }
+  if (a === "dtDel") { const t = dtypes().find(x => x.id === el.dataset.v); if (!t) return; S.template.types = dtypes().filter(x => x !== t); touchTemplate(); render(); toast("Removed " + t.name); return; }
+  if (a === "dtUse") { dtUse(el.dataset.v, !!el.dataset.ok); return; }
+  if (a === "dtNo") { S.dtConfirm = null; render(); return; } });
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.dt; if (k && S.dtForm) S.dtForm[k] = e.target.value; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.dt) { e.preventDefault(); dtSave(); } });
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
