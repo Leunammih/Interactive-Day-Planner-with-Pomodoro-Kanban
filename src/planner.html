@@ -368,7 +368,16 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 /* v31: subtasks under main tasks, Requests tab */
 @media (max-width:460px){.tabs a{font-size:12.5px;padding-inline:1px}}
 .rqdot{display:inline-block;min-width:15px;height:15px;line-height:15px;border-radius:8px;background:var(--came);color:#fff;font-size:10px;margin-left:2px;vertical-align:top}
+.kindrow .knew{border:1px dashed var(--line)!important;background:transparent!important;color:var(--muted)}
+.kform{display:grid;gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.kfrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px}
+.kfrow input{font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box;text-align:left}
+.kfrow #kf-icon{text-align:center;font-size:20px}
+.kown{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 10px;font-size:13.5px}
+.kown .x{border:0;background:transparent;font-size:16px;color:var(--muted);width:26px;height:26px}
 .subadd{margin-left:14px}
+.psub{display:grid;gap:6px;margin-top:6px}
+.psub>small{margin-left:14px}
 .subadd .lib{border:1px dashed var(--line);background:transparent;border-radius:9px;padding:5px 10px;font-size:13.5px;color:var(--muted);font-weight:600}
 .subform{margin-left:14px;border-left:2px solid var(--accent);padding:8px 0 8px 10px;display:grid;gap:8px}
 .subform input[type=text],.subform select{font-size:16px;min-height:40px;width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink)}
@@ -992,6 +1001,7 @@ function typeChips(r){
   if (r.kind === "break") return chip("☕ " + (r.type || "Break"), "brk");
   if (r.kind === "restore") return chip("🌿 " + (r.type || "Restore / off"), "rst");
   if (r.kind === "interrupted") return chip("⚡ " + (r.type || "Interrupted"), "intr");
+  if (String(r.kind).startsWith("x-")) return chip((KICON[r.kind] || "✨") + " " + (r.type || KIND_TYPE[r.kind] || ""), "cus");
   return chip(r.type);
 }
 function taskCtx(t, d){ const sm = t.smallId && (d.small || []).find(x => x.id === t.smallId); const c = smCtx(sm); return c ? ` <span class="hint">· ${esc(c)}</span>` : ""; }
@@ -1032,7 +1042,7 @@ function headHTML(r, ctx){
 }
 
 const KICON = {block:"🧱", routine:"🔁", pomodoro:"🍅", break:"☕", meal:"🍽️", comms:"💬", move:"🏃‍♂️", session:"🤝", therapy:"🫶", restore:"🌿", interrupted:"⚡"};
-const KINDS = [["block","Block"],["routine","Routine"],["pomodoro","Pomodoro"],["break","Break"],["meal","Meal"],["comms","Comms & logistics"],["move","Movement & exercise"],["session","Coaching / bodywork session"],["therapy","Therapy"],["restore","Restore / off"],["interrupted","Interrupted"]].map(([k,l]) => [k, KICON[k] + " " + l]);
+let KINDS = [["block","Block"],["routine","Routine"],["pomodoro","Pomodoro"],["break","Break"],["meal","Meal"],["comms","Comms & logistics"],["move","Movement & exercise"],["session","Coaching / bodywork session"],["therapy","Therapy"],["restore","Restore / off"],["interrupted","Interrupted"]].map(([k,l]) => [k, KICON[k] + " " + l]);
 const MOVE_DURS = [15,20,30,45,60,90,120,180];
 const KIND_TYPE = {block:"", routine:"Morning routine", pomodoro:"Pomodoro", break:"Break", meal:"Meal", comms:"Communication & logistics", move:"Movement & exercise", session:"Coaching / bodywork session", therapy:"Therapy", restore:"Restore / off", interrupted:"Interrupted"};
 const LONGK = k => k === "restore" || k === "interrupted";
@@ -1050,7 +1060,7 @@ document.addEventListener("toggle", e => { const el = e.target; if (el.dataset &
 function kindRow(r, act){
   act = act || "kind"; const cur = act === "akind" ? ek(r) : r.kind;
   const label = act === "akind" ? "What it turned into" : "Kind of block";
-  return `<div class="field"><span>${label}</span><div class="kindrow" role="group" aria-label="${label}">${KINDS.map(([k,l]) => `<button type="button" data-act="${act}" data-v="${k}" data-id="${r.id}" aria-pressed="${cur===k}">${l}</button>`).join("")}</div>${act === "akind" ? `<p class="hint">${r.actualKind ? `Planned as ${esc(planLabel(r))}. Tap that kind again to undo.` : "If you used this time for something else, pick what it became."}</p>` : ""}</div>`;
+  return `<div class="field"><span>${label}</span><div class="kindrow" role="group" aria-label="${label}">${KINDS.map(([k,l]) => `<button type="button" data-act="${act}" data-v="${k}" data-id="${r.id}" aria-pressed="${cur===k}">${esc(l)}</button>`).join("")}<button type="button" class="knew" data-sx="kOpen" data-id="${r.id}" data-a="${act}">＋ New kind</button></div>${S.kForm && S.kForm.id === r.id && S.kForm.a === act ? kFormHTML() : ""}${act === "akind" ? `<p class="hint">${r.actualKind ? `Planned as ${esc(planLabel(r))}. Tap that kind again to undo.` : "If you used this time for something else, pick what it became."}</p>` : ""}</div>`;
 }
 function planLabel(r){ return r.kind === "pomodoro" ? "Pomodoro" + (r.category ? " · " + r.category : "") : (r.type || KIND_TYPE[r.kind] || "Block"); }
 function actChips(r){ return r.actualKind ? chip(KICON[r.actualKind] + " " + (r.actualType || KIND_TYPE[r.actualKind] || "Block"), r.actualKind === "break" ? "brk" : r.actualKind === "pomodoro" ? "pomo" : r.actualKind === "restore" ? "rst" : r.actualKind === "interrupted" ? "intr" : r.actualKind === "move" ? "mvt" : r.actualKind === "session" || r.actualKind === "therapy" ? "ses" : "") + `<span class="tag was">planned: ${esc(planLabel(r))}</span>` : typeChips(r); }
@@ -1120,7 +1130,7 @@ function tasksPlanEditor(r){
   return `${pomoStartHTML(r)}<div class="field"><span>Tasks for the 25 minutes</span><div class="taskbox">${r.tasks.map((t,i) => `<div class="task ${t.outcome === "done" ? "is-done" : ""}" style="--lv:${t.lvl || 0}"><div class="row"><button type="button" class="cbox" data-act="tCheck" data-t="${t.id}" data-id="${r.id}" aria-pressed="${t.outcome === "done"}" aria-label="Done">✓</button>
       <input type="text" autocomplete="off" list="prios" id="tn-${t.id}" data-f="task" data-k="name" data-t="${t.id}" data-id="${r.id}" value="${esc(t.name)}" placeholder="Task ${i+1}"></div>
       ${t.from ? `<div class="from">↪ ${esc(t.from)}</div>` : ""}
-      <div class="tstate">${wbtn({kind:"dur", f:"task", id:r.id, t:t.id, k:"est", val:t.est, empty:"est.", title:"Estimated time", max:60, cls:"sm"})}<span class="tmv"><button type="button" class="mv" data-act="tMove" data-t="${t.id}" data-id="${r.id}" aria-label="Move to another Pomodoro" title="Move to another Pomodoro">⇄</button><button type="button" class="mv" data-act="tUp" data-t="${t.id}" data-id="${r.id}" aria-label="Move task up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="mv" data-act="tDown" data-t="${t.id}" data-id="${r.id}" aria-label="Move task down" ${i === r.tasks.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="x" data-act="rmTask" data-t="${t.id}" data-id="${r.id}" aria-label="Remove task">×</button></span></div></div>`).join("")}</div></div>
+      <div class="tstate">${wbtn({kind:"dur", f:"task", id:r.id, t:t.id, k:"est", val:t.est, empty:"est.", title:"Estimated time", max:60, cls:"sm"})}<span class="tmv"><button type="button" class="mv" data-act="tMove" data-t="${t.id}" data-id="${r.id}" aria-label="Move to another Pomodoro" title="Move to another Pomodoro">⇄</button><button type="button" class="mv" data-act="tUp" data-t="${t.id}" data-id="${r.id}" aria-label="Move task up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="mv" data-act="tDown" data-t="${t.id}" data-id="${r.id}" aria-label="Move task down" ${i === r.tasks.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="x" data-act="rmTask" data-t="${t.id}" data-id="${r.id}" aria-label="Remove task">×</button></span></div>${pomoSubHTML(r, t)}</div>`).join("")}</div></div>
     <div class="btnrow"><button class="btn" data-act="addTask" data-id="${r.id}">+ Task</button><span class="hint" style="align-self:center">Estimated ${sum} of 25 min</span></div>${smallChips(r, curDay())}`;
 }
 function nextPomo(r, d){ const i = d.rows.indexOf(r); return d.rows.slice(i + 1).find(x => x.kind === "pomodoro" && !x.actualKind && x.status !== "skipped"); }
@@ -1139,7 +1149,7 @@ function tasksActualEditor(r, d){
         <span class="tmv"><button type="button" class="mv" data-act="tMove" data-t="${t.id}" data-id="${r.id}" aria-label="Move to another Pomodoro" title="Move to another Pomodoro">⇄</button><button type="button" class="mv" data-act="tUp" data-t="${t.id}" data-id="${r.id}" aria-label="Move task up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="mv" data-act="tDown" data-t="${t.id}" data-id="${r.id}" aria-label="Move task down" ${i === r.tasks.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="x" data-act="rmTask" data-t="${t.id}" data-id="${r.id}" aria-label="Remove task">×</button></span>
       </div>
       <div class="tdur"><div><span>Estimate</span>${wbtn({kind:"dur", f:"task", id:r.id, t:t.id, k:"est", val:t.est, empty:"–", title:"Estimated time", max:60, cls:"sm"})}</div><div><span>Took</span>${wbtn({kind:"dur", f:"task", id:r.id, t:t.id, k:"actual", val:t.actual, empty:"–", title:"Time it took", max:90, cls:"sm"})}</div></div>
-      <input type="text" class="tnote" autocomplete="off" id="tc-${t.id}" data-f="task" data-k="note" data-t="${t.id}" data-id="${r.id}" value="${esc(t.note||"")}" placeholder="Notes on this task"></div>`;
+      <input type="text" class="tnote" autocomplete="off" id="tc-${t.id}" data-f="task" data-k="note" data-t="${t.id}" data-id="${r.id}" value="${esc(t.note||"")}" placeholder="Notes on this task">${pomoSubHTML(r, t)}</div>`;
   return `${pomoStartHTML(r)}<details class="sfold" data-fold="tasks" ${foldOpen("tasks") ? "open" : ""}><summary>Tasks for this session <span class="pv">${tasks.length ? `${nDone}/${tasks.length} done${est ? " · est. " + est + " min" : ""}` : "none yet"}</span></summary><div class="fbody"><div class="field"><div class="taskbox">${tasks.map(taskHTML).join("") || `<p class="hint">No tasks yet. Add what you plan to do in these 25 minutes.</p>`}
     ${r.extras.map(x => `<div class="task extra-t">
       <div class="row"><input type="text" autocomplete="off" id="xn-${x.id}" data-f="extra" data-k="name" data-t="${x.id}" data-id="${r.id}" value="${esc(x.name)}" placeholder="Extra task I ended up doing">${wbtn({kind:"dur", f:"extra", id:r.id, t:x.id, k:"actual", val:x.actual, empty:"–", title:"Time it took", max:90, cls:"sm"})}<button type="button" class="x" data-act="rmExtra" data-t="${x.id}" data-id="${r.id}" aria-label="Remove">×</button></div>
@@ -1427,6 +1437,7 @@ function renderReview(d){
       <div class="stat"><span>Done</span><b>${done}/${ps.length}</b><small>${changed} changed · ${skipped} skipped</small></div>
       <div class="stat"><span>Came up</span><b>${came.length}</b><small>${fmtD(came.reduce((s,r)=>s+ctx[r.id].dur,0))}</small></div>
       ${sesMin ? `<div class="stat"><span>🤝 Sessions & therapy</span><b>${fmtD(sesMin)}</b><small>coaching, bodywork, therapy</small></div>` : ""}
+      ${custKinds().map(c => { const m = kindMin("x-" + c.id); return m ? `<div class="stat"><span>${esc(c.icon + " " + c.label)}</span><b>${fmtD(m)}</b><small>your own kind</small></div>` : ""; }).join("")}
       ${moveMin ? `<div class="stat"><span>🏃‍♂️ Movement</span><b>${fmtD(moveMin)}</b><small>exercise and movement</small></div>` : ""}
       ${restMin ? `<div class="stat"><span>🌿 Restore / off</span><b>${fmtD(restMin)}</b><small>rest is part of the day</small></div>` : ""}
       ${intrMin ? `<div class="stat"><span>⚡ Interrupted</span><b>${fmtD(intrMin)}</b><small>outside your control</small></div>` : ""}
@@ -1522,6 +1533,7 @@ function exportPanel(){
 }
 
 function render(){
+  refreshKinds();
   UBUSY = true; try { maybeAutoBuild(); } finally { UBUSY = false; }
   ubaseline();
   document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === S.view ? "page" : "false"));
@@ -1558,6 +1570,7 @@ function setKind(r, k){
   if (k === "comms") { if (!r.items) r.items = []; r.type = KIND_TYPE.comms; return; }
   if (k === "routine") { if (!r.items) r.items = []; if (!r.type || /breath|meditation|dispenza/i.test(r.type)) r.type = "Morning routine"; return; }
   if (k === "move") { r.type = ""; return; }
+  if (String(k).startsWith("x-")) { r.type = KIND_TYPE[k] || ""; return; }
   if (LONGK(k)) { r.type = ""; if ((r.planDur || 0) < 60) r.planDur = 60; return; }
   if (k === "pomodoro") { r.type = "Pomodoro"; if (!r.tasks.length) r.tasks = [mkTask(),mkTask(),mkTask()]; }
   else if (k === "break") { r.type = (r.planDur||0) >= 45 ? "Long break" : "Break"; }
@@ -2972,9 +2985,11 @@ function subMatchHTML(d){
   const f = S.subAdd, m = f ? subMatches(d, f.t) : [];
   return m.length ? `<span class="hint" style="width:100%;text-align:left">Already in the backlog? Tap to put it here:</span>` + m.map(it => `<button type="button" class="lib" data-sx="subLink" data-v="${it.id}">↳ ${esc(it.title.length > 60 ? it.title.slice(0, 58) + "…" : it.title)}${blPath(it) ? ` <small class="hint">· ${esc(blShort(blRoot(it).title))}</small>` : ""}</button>`).join("") : "";
 }
-function subAddHTML(d, i){
-  const f = S.subAdd;
-  if (!f || f.i !== i || f.date !== S.date) return `<div class="subadd"><button type="button" class="lib" data-sx="subOpen" data-k="${i}">＋ Subtask</button></div>`;
+function subAddHTML(d, i, ctx){
+  const f = S.subAdd, where = ctx ? ctx.rid + ":" + ctx.tid : "main";
+  if (!f || f.i !== i || f.date !== S.date || (f.where || "main") !== where) return `<div class="subadd"><button type="button" class="lib" data-sx="subOpen" data-k="${i}" ${ctx ? `data-rid="${ctx.rid}" data-tid="${ctx.tid}"` : ""}>＋ Subtask</button></div>`;
+  const r = ctx && d.rows.find(x => x.id === ctx.rid), inPomo = new Set(r ? r.tasks.flatMap(t => [t.pick, t.bl]).filter(Boolean) : []);
+  const pull = r ? (d.picks || []).filter(p => p.main === i && !inPomo.has(p.id) && !(p.bl && inPomo.has(p.bl)) && !(p.bl ? isClosed(blGet(p.bl) || {col: "done"}) : p.done)) : [];
   const sug = subSuggest(d, i), projs = subProjs();
   if (f.p === undefined) f.p = sug[0] ? sug[0].id : "";
   const chips = [...sug.map(it => `<button type="button" data-sx="subPar" data-v="${it.id}" aria-pressed="${f.np == null && f.p === it.id}">${esc(subLabel(it))}</button>`),
@@ -2982,20 +2997,54 @@ function subAddHTML(d, i){
     `<button type="button" data-sx="subPar" data-v="__new" aria-pressed="${f.np != null}">＋ New project</button>`].join("");
   return `<div class="subform" data-k="${i}">
     <input type="text" id="sf-t" data-sx-in="t" autocomplete="off" enterkeyhint="done" value="${esc(f.t || "")}" placeholder="Subtask of main task ${i + 1}" aria-label="New subtask of main task ${i + 1}">
+    ${pull.length ? `<div class="ideas"><span class="hint" style="width:100%;text-align:left">Already under main task ${i + 1}, tap to add to this Pomodoro:</span>${pull.map(p => `<button type="button" class="lib" data-sx="subPull" data-v="${p.id}">+ ${esc(p.name)}</button>`).join("")}</div>` : ""}
     <div class="ideas" id="sf-m">${subMatchHTML(d)}</div>
     <div class="field"><span>Where it goes in the backlog</span><div class="tstate">${chips}</div>
       ${f.np != null ? `<input type="text" id="sf-np" data-sx-in="np" autocomplete="off" value="${esc(f.np)}" placeholder="Name of the new project">` :
       `<select id="sf-p" data-sx-in="p" aria-label="Project or task it belongs to"><option value="" ${!f.p ? "selected" : ""}>☀︎ Just today, not in the backlog</option>${projs.map(it => `<option value="${it.id}" ${f.p === it.id ? "selected" : ""}>${BCOL[it.col].e} ${esc(subLabel(it))}</option>`).join("")}</select>`}</div>
     <div class="btnrow"><button type="button" class="btn primary" data-sx="subSave">Add subtask</button><button type="button" class="btn" data-sx="subClose">Done</button></div>
-    <p class="hint" style="margin:0;text-align:left">Enter adds it and keeps this open for the next one. In a project, it becomes a task in 🪏 Tackling.</p></div>`;
+    <p class="hint" style="margin:0;text-align:left">Enter adds it and keeps this open for the next one. ${ctx ? "It shows here and under main task " + (i + 1) + "." : "In a project, it becomes a task in 🪏 Tackling."}</p></div>`;
 }
+/* subtasks of a main task inside a Pomodoro: the Pomodoro task that is a main task gets a ＋ Subtask; the subtask shows in both places */
+function simTxt(a, b){ a = String(a || "").toLowerCase().replace(/\s+/g, " ").trim(); b = String(b || "").toLowerCase().replace(/\s+/g, " ").trim(); if (!a || !b) return 0; if (a === b) return 1;
+  const m = a.length, n = b.length; if (Math.abs(m - n) > Math.max(m, n) * 0.3) return 0; let prev = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return 1 - prev[n] / Math.max(m, n); }
+function taskMain(d, t){
+  if (!d || !t || (t.lvl || 0) > 0 || t.pick) return null; if (t.main != null && (d.priorities || [])[t.main]) return t.main;
+  let best = null, bs = 0.8; (d.priorities || []).forEach((p, i) => { const sc = simTxt(p, t.name); if (sc >= bs) { bs = sc; best = i; } });
+  if (best == null && t.bl) { const i = (d.prioBl || []).indexOf(t.bl); if (i >= 0) best = i; }
+  return best; }
+function pomoSubHTML(r, t){ if (r.kind !== "pomodoro") return ""; const d = curDay(), i = taskMain(d, t); if (i == null) return "";
+  const n = r.tasks.filter(x => x.parentTask === t.id).length;
+  return `<div class="psub">${n ? `<small class="hint">Main task ${i + 1} · ${n} subtask${n === 1 ? "" : "s"} below</small>` : `<small class="hint">Main task ${i + 1}</small>`}${subAddHTML(d, i, {rid: r.id, tid: t.id})}</div>`; }
+function subToPomo(d, f, pick){
+  if (!f || !f.rid || !pick) return false; const r = d.rows.find(x => x.id === f.rid); if (!r) return false;
+  const k = r.tasks.findIndex(x => x.id === f.tid); if (k < 0) return false; const par = r.tasks[k];
+  if (r.tasks.some(x => x.pick === pick.id || (pick.bl && x.bl === pick.bl))) return true;
+  let j = k + 1; while (j < r.tasks.length && (r.tasks[j].lvl || 0) > (par.lvl || 0)) j++;
+  const nt = mkTask(pick.name, pick.bl ? (blEst(blGet(pick.bl)) ?? null) : null); nt.lvl = (par.lvl || 0) + 1; nt.pick = pick.id; nt.parentTask = par.id; if (pick.bl) nt.bl = pick.bl;
+  par.main = f.i; r.tasks = r.tasks.filter(x => x.name || x.est || x === par); r.tasks.splice(Math.min(j, r.tasks.length), 0, nt);
+  if ((pick.bl ? isClosed(blGet(pick.bl) || {}) : pick.done)) nt.outcome = "done";
+  return true; }
+/* keep ticks in step between the Pomodoro and the main-task list */
+document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if (!el) return; const a = el.dataset.act; if (a !== "tCheck" && a !== "pkTickP" && a !== "pkTick") return;
+  setTimeout(() => { const d = curDay(); if (!d) return; let ch = false;
+    if (a === "tCheck") { const r = d.rows.find(x => x.id === el.dataset.id), t = r && r.tasks.find(x => x.id === el.dataset.t); const p = t && t.pick && (d.picks || []).find(x => x.id === t.pick);
+      if (p && !p.bl && !!p.done !== (t.outcome === "done")) { p.done = t.outcome === "done"; ch = true; } }
+    else d.rows.forEach(r => (r.tasks || []).forEach(t => { const p = t.pick && (d.picks || []).find(x => x.id === t.pick); let done = null;
+      if (a === "pkTickP" && p && p.id === el.dataset.k && !p.bl) done = !!p.done;
+      if (a === "pkTick" && t.bl === el.dataset.b) done = isClosed(blGet(t.bl) || {});
+      if (done != null && (t.outcome === "done") !== done) { t.outcome = done ? "done" : ""; ch = true; } }));
+    if (ch) { touch(S.date); render(); } }, 0); });
 function subFocus(){ setTimeout(() => { const t = $("#sf-t"); if (t) { t.focus({preventScroll: true}); const n = t.value.length; try { t.setSelectionRange(n, n); } catch(e){} } }, 30); }
 function subSave(){
   const f = S.subAdd, d = curDay(); if (!f || !d) return;
   const name = (f.t || "").trim(); if (!name) { subFocus(); return; }
   if (!((d.priorities || [])[f.i] || "").trim()) { toast("Write main task " + (f.i + 1) + " first"); return; }
   d.picks = d.picks || []; let where = "today only";
-  if (f.np == null && !f.p) d.picks.push({id: uid(), bl: null, name, main: f.i, done: false});
+  let pick = null;
+  if (f.np == null && !f.p) { pick = {id: uid(), bl: null, name, main: f.i, done: false}; d.picks.push(pick); }
   else {
     const B = BL(); let parent = f.p;
     if (f.np != null) { const nm = (f.np || "").trim(); if (!nm) { const n = $("#sf-np"); if (n) n.focus(); return; } const P = blItem(nm, "tackling", null); blLog(P, "planned", "New project from the main tasks of " + dShort(d.date)); B.items.push(P); parent = P.id; f.np = null; f.p = P.id; }
@@ -3003,22 +3052,24 @@ function subSave(){
     const it = blItem(name, "tackling", parent); it.tags = (par.tags || []).slice(0, 1);
     blLog(it, "planned", "Added under main task " + (f.i + 1) + " on " + dShort(d.date)); B.items.push(it);
     if (par.col === "ideas" || par.col === "backlog") blMove(par, "tackling");
-    d.picks.push({id: uid(), bl: it.id, name, est: null, ctx: blPath(it), main: f.i});
+    pick = {id: uid(), bl: it.id, name, est: null, ctx: blPath(it), main: f.i}; d.picks.push(pick);
     SUBPROJ = parent; try { localStorage.setItem("dayStructure.subProj", parent); } catch(e){}
     where = blShort(blRoot(it).title); touchBacklog();
   }
+  const inP = subToPomo(d, f, pick);
   f.t = ""; touch(S.date); render(); subFocus();
-  toast("Added under main task " + (f.i + 1) + " · " + where);
+  toast("Added under main task " + (f.i + 1) + (inP ? " and in this Pomodoro" : "") + " · " + where);
 }
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("sub")) return;
   const a = el.dataset.sx, d = curDay(); if (!d) return;
-  if (a === "subOpen") { S.subAdd = {i: Number(el.dataset.k), date: S.date, t: "", p: undefined, np: null}; render(); subFocus(); return; }
+  if (a === "subOpen") { S.subAdd = {i: Number(el.dataset.k), date: S.date, t: "", p: undefined, np: null, rid: el.dataset.rid || null, tid: el.dataset.tid || null, where: el.dataset.rid ? el.dataset.rid + ":" + el.dataset.tid : "main"}; render(); subFocus(); return; }
+  if (a === "subPull") { const f = S.subAdd, p = (d.picks || []).find(x => x.id === el.dataset.v); if (!f || !p) return; subToPomo(d, f, p); touch(S.date); render(); subFocus(); toast("Added to this Pomodoro"); return; }
   if (a === "subClose") { S.subAdd = null; render(); return; }
   if (a === "subSave") { subSave(); return; }
   if (a === "subPar") { const f = S.subAdd; if (!f) return; if (el.dataset.v === "__new") f.np = f.np == null ? "" : null; else { f.np = null; f.p = el.dataset.v; } render(); if (f.np != null) setTimeout(() => { const n = $("#sf-np"); if (n) n.focus(); }, 30); return; }
   if (a === "subLink") { const f = S.subAdd, it = blGet(el.dataset.v); if (!f || !it) return; d.picks = d.picks || [];
-    d.picks.push({id: uid(), bl: it.id, name: it.title, est: blEst(it), ctx: blPath(it), main: f.i});
+    const pk = {id: uid(), bl: it.id, name: it.title, est: blEst(it), ctx: blPath(it), main: f.i}; d.picks.push(pk); subToPomo(d, f, pk);
     blLog(it, "planned", "Picked for " + dShort(d.date)); if (it.col === "ideas" || it.col === "backlog") blMove(it, "tackling");
     f.t = ""; touchBacklog(); touch(S.date); render(); subFocus(); toast("Put under main task " + (f.i + 1)); return; }
 });
@@ -3144,6 +3195,32 @@ document.addEventListener("drop", e => { if (S.view === "requests" && e.target.c
 window.addEventListener("online", () => setTimeout(rqUpload, 2000));
 setTimeout(rqUpload, 4000);
 function rqBadge(){ const t = document.getElementById("rqTab"); if (!t) return; const n = RQ().items.filter(it => it.status === "question" || (it.status === "done" && !it.seen)).length; t.innerHTML = "Requests" + (n ? `<sup class="rqdot">${n}</sup>` : ""); }
+/* v33: your own kinds of block (e.g. Friends, Dates), saved in settings.kinds, usable in "Kind of block" and "What it turned into" */
+const BASE_KINDS = KINDS.slice();
+function custKinds(){ const st = S.settings || {}; return Array.isArray(st.kinds) ? st.kinds.filter(c => c && c.id && c.label) : []; }
+function refreshKinds(){ const cs = custKinds(); cs.forEach(c => { KICON["x-" + c.id] = c.icon || "✨"; KIND_TYPE["x-" + c.id] = c.label; }); KINDS = BASE_KINDS.concat(cs.map(c => ["x-" + c.id, (c.icon || "✨") + " " + c.label])); }
+function kEmoji(n){ n = String(n || "").toLowerCase(); return /friend|freund/.test(n) ? "🫂" : /date|dating|romant|partner|love/.test(n) ? "💞" : /family|famil/.test(n) ? "👨‍👩‍👧" : /read|book/.test(n) ? "📚" : /music|jam|dance/.test(n) ? "🎶" : /learn|study|course/.test(n) ? "🎓" : /admin|tax|finance/.test(n) ? "🗂️" : /nature|walk|hike|beach/.test(n) ? "🌊" : /creative|art|draw|paint/.test(n) ? "🎨" : /travel|trip/.test(n) ? "🧳" : "✨"; }
+function kFormHTML(){ const f = S.kForm, cs = custKinds();
+  return `<div class="kform"><div class="kfrow"><input type="text" id="kf-icon" data-kf="icon" value="${esc(f.icon || kEmoji(f.label))}" aria-label="Emoji" maxlength="8"><input type="text" id="kf-label" data-kf="label" autocomplete="off" value="${esc(f.label || "")}" placeholder="Name, e.g. Friends" aria-label="Name of the new kind"></div>
+    <div class="btnrow"><button type="button" class="btn primary" data-sx="kAdd">Add kind</button><button type="button" class="btn" data-sx="kClose">Close</button></div>
+    ${cs.length ? `<div class="ideas"><span class="hint" style="width:100%;text-align:left">Your own kinds (× removes it; blocks keep their name):</span>${cs.map(c => `<span class="lib kown">${esc(c.icon + " " + c.label)}<button type="button" class="x" data-sx="kDel" data-v="${c.id}" aria-label="Remove ${esc(c.label)}">×</button></span>`).join("")}</div>` : ""}</div>`; }
+function kSave(){ const f = S.kForm; if (!f) return; const lab = ($("#kf-label").value || "").trim(); if (!lab) { $("#kf-label").focus(); return; }
+  if (custKinds().some(c => c.label.toLowerCase() === lab.toLowerCase())) { toast("You already have “" + lab + "”"); return; }
+  const icon = ($("#kf-icon").value || "").trim() || kEmoji(lab);
+  S.settings = JSON.parse(JSON.stringify(SET())); S.settings.kinds = custKinds().concat([{id: uid(), label: lab, icon}]); touchSettings(); refreshKinds();
+  const c = S.settings.kinds[S.settings.kinds.length - 1], k = "x-" + c.id, d = curDay(), r = d && d.rows.find(x => x.id === f.id);
+  if (r) { if (f.a === "akind") { r.actualKind = k; r.actualType = c.label; if (r.status === "todo") r.status = "done"; } else setKind(r, k); touch(S.date); }
+  S.kForm = null; render(); toast("Added " + icon + " " + lab + (r ? " and picked it for this block" : "")); }
+document.addEventListener("click", e => { const el = e.target.closest("[data-sx]"); if (!el || !/^k(Open|Add|Close|Del)$/.test(el.dataset.sx)) return; const a = el.dataset.sx;
+  if (a === "kOpen") { S.kForm = S.kForm && S.kForm.id === el.dataset.id && S.kForm.a === el.dataset.a ? null : {id: el.dataset.id, a: el.dataset.a, label: "", icon: ""}; render(); setTimeout(() => { const i = $("#kf-label"); if (i) i.focus(); }, 30); return; }
+  if (a === "kClose") { S.kForm = null; render(); return; }
+  if (a === "kAdd") { kSave(); return; }
+  if (a === "kDel") { const c = custKinds().find(x => x.id === el.dataset.v); if (!c) return; const k = "x-" + c.id;
+    Object.values(S.days).forEach(d => { let ch = false; (d.rows || []).forEach(r => { if (r.kind === k) { r.kind = "block"; r.type = r.type || c.label; ch = true; } if (r.actualKind === k) { r.actualKind = "block"; r.actualType = r.actualType || c.label; ch = true; } }); if (ch) touch(d.date); });
+    S.settings = JSON.parse(JSON.stringify(SET())); S.settings.kinds = custKinds().filter(x => x.id !== c.id); touchSettings(); delete KICON[k]; delete KIND_TYPE[k]; refreshKinds(); render(); toast("Removed " + c.label + " · ↶ to undo"); } });
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.kf; if (!k || !S.kForm) return; S.kForm[k] = e.target.value;
+  if (k === "label" && !S.kForm.iconSet) { const ic = $("#kf-icon"); if (ic) ic.value = kEmoji(e.target.value); } if (k === "icon") S.kForm.iconSet = true; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.kf) { e.preventDefault(); kSave(); } });
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
