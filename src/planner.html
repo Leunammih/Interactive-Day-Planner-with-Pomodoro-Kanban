@@ -379,6 +379,9 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .pnb.mpomo small{font-size:10.5px;color:var(--muted)}
 .pnb.mpomo.on{border-color:var(--accent)}
 .mchips{margin:8px 0}
+#updBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;max-width:min(560px,calc(100% - 32px));width:max-content;background:var(--surface);border:1px solid var(--accent);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14.5px}
+#updBar span{flex:1}
+#updBar .x{border:0;background:transparent;font-size:20px;color:var(--muted);width:30px;height:30px}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -3247,6 +3250,25 @@ document.addEventListener("click", e => { const el = e.target.closest("[data-sx]
   if (el.dataset.sx === "mAdd") { const r = d.rows.find(x => x.id === el.dataset.id); if (!r) return; mainToPomo(d, i, r); touch(S.date); render(); toast("Main task " + (i + 1) + " is in this Pomodoro"); return; }
   const n = (d.picks || []).filter(p => p.main === i && !(p.bl ? isClosed(blGet(p.bl) || {col: "done"}) : p.done)).length;
   pomoPickSheet("Put into a Pomodoro", (d.priorities[i] || "Main task " + (i + 1)) + (n ? ` · with its ${n} open subtask${n === 1 ? "" : "s"}` : ""), mainPomo(d, i), null, (r, d) => { mainToPomo(d, i, r); toast(r ? "In the " + fmtT(r.planStart) + " Pomodoro" + (n ? " with " + n + " subtask" + (n === 1 ? "" : "s") : "") : "Taken out of the Pomodoro"); }); });
+/* v35: tell me when a newer version is live, and offer the reload */
+const APP_VERSION = "__APP_VERSION__";
+let UPD_SHOWN = false;
+async function checkUpdate(){
+  if (UPD_SHOWN || !/^\d{14}$/.test(APP_VERSION) || !navigator.onLine) return;
+  try { const res = await fetch("version.json?t=" + Date.now(), {cache: "no-store"}); if (!res.ok) return; const j = await res.json();
+    if (j && j.v && j.v > APP_VERSION) { UPD_SHOWN = true; showUpdate(); } } catch(e){}
+}
+function showUpdate(){
+  if (document.getElementById("updBar")) return; const b = document.createElement("div"); b.id = "updBar"; b.setAttribute("role", "status");
+  b.innerHTML = `<span>✨ An update is ready. Tap Reload: your entries are saved, then the planner reloads twice by itself.</span><button type="button" class="btn primary" id="updGo">Reload now</button><button type="button" class="x" id="updX" aria-label="Later">×</button>`;
+  document.body.appendChild(b);
+  b.querySelector("#updGo").onclick = () => { try { sessionStorage.setItem("dayStructure.reload2", "1"); } catch(e){} try { navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); } catch(e){} $("#reloadBtn").click(); };
+  b.querySelector("#updX").onclick = () => b.remove();
+}
+setTimeout(checkUpdate, 5000); setInterval(() => { if (document.visibilityState === "visible") checkUpdate(); }, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+/* the second reload happens by itself after the first one, so one tap is enough */
+try { if (sessionStorage.getItem("dayStructure.reload2") === "1") { sessionStorage.setItem("dayStructure.reload2", "2"); setTimeout(() => { $("#reloadBtn").click(); }, 1200); } else if (sessionStorage.getItem("dayStructure.reload2") === "2") { sessionStorage.removeItem("dayStructure.reload2"); setTimeout(() => toast("You're on the newest version"), 800); } } catch(e){}
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
