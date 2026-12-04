@@ -365,8 +365,38 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .tools svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .head .meta{padding-right:104px}
 .pomo-rev li{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:4px;font-size:14px}
+/* v31: subtasks under main tasks, Requests tab */
+@media (max-width:460px){.tabs a{font-size:12.5px;padding-inline:1px}}
+.rqdot{display:inline-block;min-width:15px;height:15px;line-height:15px;border-radius:8px;background:var(--came);color:#fff;font-size:10px;margin-left:2px;vertical-align:top}
+.subadd{margin-left:14px}
+.subadd .lib{border:1px dashed var(--line);background:transparent;border-radius:9px;padding:5px 10px;font-size:13.5px;color:var(--muted);font-weight:600}
+.subform{margin-left:14px;border-left:2px solid var(--accent);padding:8px 0 8px 10px;display:grid;gap:8px}
+.subform input[type=text],.subform select{font-size:16px;min-height:40px;width:100%;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink)}
+.subform #sf-m:empty{display:none}
+body.v-requests .daynav{display:none}
+.rqwrap{display:grid;gap:12px;margin-top:14px}
+.rqwrap h2{margin:0;font-family:var(--f-display)}
+.rqwrap h3{margin:8px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rqc{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.rqc textarea,.rqi textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);font-family:var(--f-body);resize:vertical;box-sizing:border-box}
+.rqfile{cursor:pointer;display:inline-flex;align-items:center}
+.rqims{display:flex;flex-wrap:wrap;gap:8px}
+.rqim{position:relative;display:block;width:min(46%,220px)}
+.rqim img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:var(--sunk);object-fit:cover}
+.rqim .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
+.rqlist{display:grid;gap:8px}
+.rqi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.rqi summary{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer;list-style:none}
+.rqi summary::-webkit-details-marker{display:none}
+.rqi .rqt{display:grid;gap:2px;min-width:0}
+.rqi .rqt b{font-weight:600;overflow-wrap:anywhere}
+.rqi.st-question{border-color:var(--came)}
+.rqb{display:grid;gap:10px;padding:0 12px 12px}
+.rqm{display:grid;gap:4px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.rqm.cl{background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
+.rqtx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 /* v26: backlog kanban */
-.tabs{grid-template-columns:repeat(5,1fr)}
+.tabs{grid-template-columns:repeat(6,1fr)}
 .tabs a{padding-inline:2px}
 .wrap{transition:max-width .2s}
 .wrap.wide{max-width:1320px}
@@ -542,6 +572,7 @@ details.addf>summary::before{width:30px;height:30px;font-size:17px}
       <a href="#actual" data-v="actual">Actual</a>
       <a href="#review" data-v="review">Review</a>
       <a href="#table" data-v="table">Table</a>
+      <a href="#requests" data-v="requests" id="rqTab">Requests</a>
     </nav>
   </header>
   <main id="main"></main>
@@ -610,7 +641,7 @@ const S = { days:{}, template:null, settings:null, date:todayISO(), view:"plan",
 const LS_KEY = "dayStructure.v1";
 const SET = () => Object.assign({}, DEFAULT_SETTINGS, S.settings || {});
 const mins = t => { const m = /(\d+)\s*(?:min|m)\b/i.exec(t || ""); return m ? Number(m[1]) : 0; };
-function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (j && j.days) { S.days = j.days; S.template = j.template || null; S.settings = j.settings || null; S.backlog = j.backlog || null; } } catch(e){} normAll(); if (!S.backlog || !Array.isArray(S.backlog.items)) S.backlog = blSeed(); blMigrate(); }
+function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS_KEY) || "null"); if (j && j.days) { S.days = j.days; S.template = j.template || null; S.settings = j.settings || null; S.backlog = j.backlog || null; S.requests = j.requests || null; } } catch(e){} normAll(); if (!S.backlog || !Array.isArray(S.backlog.items)) S.backlog = blSeed(); blMigrate(); }
 function normAll(){ Object.values(S.days).forEach(d => { d.planLocked = false; d.rows = (d.rows||[]).map(normRow); if (!Array.isArray(d.priorities)) d.priorities = ["","",""]; if (!Array.isArray(d.small)) d.small = []; d.rows.forEach(r => { if (!Array.isArray(r.items)) r.items = []; if (!Array.isArray(r.doneItems)) r.doneItems = []; }); }); }
 /* ---------- safety copies ---------- */
 const BAK_KEY = "dayStructure.backups";
@@ -631,7 +662,7 @@ function bestBackup(date){
   const cur = dayScore(S.days[date]); const all = [...loadBaks().filter(b => b.date === date), ...Object.values(S.cloudBaks).filter(b => b.date === date)];
   return all.filter(b => (b.score ?? dayScore(b.day)) > cur + 3).sort((a, b) => (b.score ?? dayScore(b.day)) - (a.score ?? dayScore(a.day)) || b.at - a.at)[0] || null;
 }
-function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify({days:S.days, template:S.template, settings:S.settings, backlog:S.backlog})); } catch(e){} }
+function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify({days:S.days, template:S.template, settings:S.settings, backlog:S.backlog, requests:S.requests})); } catch(e){} }
 function getDay(date, create){
   let d = S.days[date];
   if (!d && create) { d = S.days[date] = {date, rows:[], planLocked:false, reflection:"", priorities:["","",""], updatedAt:0}; }
@@ -647,7 +678,7 @@ const DIRTY_KEY = "dayStructure.dirty";
 let dirty = new Set(); try { dirty = new Set(JSON.parse(localStorage.getItem(DIRTY_KEY) || "[]")); } catch(e){}
 function saveDirty(){ try { localStorage.setItem(DIRTY_KEY, JSON.stringify([...dirty])); } catch(e){} updateSyncBtn(); }
 function updateSyncBtn(){ const b = $("#syncBtn"); if (!b) return; const n = dirty.size; b.hidden = n === 0; b.textContent = n ? `Sync ${n}` : "Sync"; b.setAttribute("aria-label", `Sync ${n} unsaved change${n === 1 ? "" : "s"} to your account`); }
-const getterFor = id => () => id === "template" ? S.template : id === "settings" ? S.settings : id === "backlog" ? S.backlog : S.days[id.slice(4)];
+const getterFor = id => () => id === "template" ? S.template : id === "settings" ? S.settings : id === "backlog" ? S.backlog : id === "requests" ? S.requests : S.days[id.slice(4)];
 function pillIdle(){
   if (!navigator.onLine) setPill("local", "Offline · saved on this device");
   else if (S.mode === "cloud" && dirty.size) setPill("saving", `${dirty.size} change${dirty.size === 1 ? "" : "s"} not synced yet`);
@@ -736,6 +767,7 @@ async function initCloud(){
         if (doc.id === "template") { if (!S.template || (data.updatedAt||0) > (S.template.updatedAt||0)) { S.template = JSON.parse(JSON.stringify(data)); changed = true; } return; }
         if (doc.id === "backlog") { S.remoteSeen.backlog = JSON.parse(JSON.stringify(data)); if (Array.isArray(data.items) && (!S.backlog || (data.updatedAt||0) > (S.backlog.updatedAt||0))) { if (S.backlog && Array.isArray(S.backlog.items) && S.backlog.items.length > data.items.length && !S.backlog.seeded) blLocalBak(S.backlog); S.backlog = JSON.parse(JSON.stringify(data)); blMigrate(); changed = true; } return; }
         if (doc.id.startsWith("bak-backlog-")) { if (Array.isArray(data.items)) { S.blBaks = S.blBaks || {}; S.blBaks[doc.id] = data; } return; }
+        if (doc.id === "requests") { if (Array.isArray(data.items) && typeof rqIncoming === "function" && rqIncoming(data)) changed = true; return; }
         if (doc.id === "settings") { if (!S.settings || (data.updatedAt||0) > (S.settings.updatedAt||0)) { S.settings = JSON.parse(JSON.stringify(data)); changed = true; } return; }
         if (doc.id.startsWith("bak-day-")) { if (Array.isArray(data.rows)) S.cloudBaks[doc.id] = {date: data.date, at: data.bakAt || data.updatedAt || 0, from: "account", score: dayScore(data), day: data}; changed = true; return; }
         if (!doc.id.startsWith("day-")) return;
@@ -754,6 +786,7 @@ async function initCloud(){
         if (S.template && S.template.updatedAt && remote.template == null) queueCloud("template", () => S.template);
         if (S.settings && S.settings.updatedAt && remote.settings == null) queueCloud("settings", () => S.settings);
         if (S.backlog && S.backlog.updatedAt && remote.backlog == null) queueCloud("backlog", () => S.backlog);
+        if (S.requests && S.requests.updatedAt && remote.requests == null) queueCloud("requests", () => S.requests);
         pillIdle(); S.settled = true; changed = true;
       }
       if (changed) { saveLocal(); safeRender(); }
@@ -1281,6 +1314,7 @@ function priosHTML(d){
       ${showN ? "<span></span>" : `<button type="button" class="pnb" data-act="prioNote" data-k="${i}" aria-label="Add notes for main task ${i + 1}" title="Notes">✎</button>`}
       ${pr[i] && !done && !mv ? `<button type="button" class="pnb" data-act="mainTmr" data-k="${i}" aria-label="Move main task ${i + 1} to tomorrow" title="Move to tomorrow">→</button>` : "<span></span>"}</div>
       ${att.length ? `<div class="mtl">${att.map(p => pkCard(d, p)).join("")}</div>` : ""}
+      ${pr[i] || (S.subAdd && S.subAdd.i === i) ? subAddHTML(d, i) : ""}
       ${addable.length ? subBox("add" + i, "Add more from " + esc(roots.map(R => blShort(R.title)).join(", ")), addable.length, `<div class="ideas">${addable.map(k => `<button type="button" class="lib" data-act="pkAddTo" data-v="${k.id}" data-k="${i}">+ ${esc(k.title)}</button>`).join("")}</div>`, "addf") : ""}</div>`; };
   const smallLegacy = (d.small || []).map(t => `<label class="it ${t.done ? "done" : ""}"><input type="checkbox" id="sm-${t.id}" data-f="smallDone" data-k="${t.id}" ${t.done ? "checked" : ""}><span>${esc(t.name)}${smCtx(t) ? `<small class="hint" style="display:block">↳ ${esc(smCtx(t))}</small>` : ""}</span>${smallPomoBtn(t, d)}<button type="button" class="x" data-act="rmSmall" data-k="${t.id}" aria-label="Remove ${esc(t.name)}">×</button></label>`).join("");
   const lib = (SET().small || []).filter(x => !extra.some(p => p.name === x) && !(d.small || []).some(t => t.name === x));
@@ -1497,7 +1531,8 @@ function render(){
   if (d && normalizePlan(d)) touch(S.date);
   $("#prios").innerHTML = [1,2,3].map(i => `<option value="Main task ${i}"></option>`).join("") + ((d && d.priorities) || []).filter(Boolean).map(p => `<option value="${esc(p)}"></option>`).join("");
   let html;
-  $(".wrap").classList.toggle("wide", S.view === "backlog"); document.body.classList.toggle("v-backlog", S.view === "backlog");
+  $(".wrap").classList.toggle("wide", S.view === "backlog"); document.body.classList.toggle("v-backlog", S.view === "backlog"); document.body.classList.toggle("v-requests", S.view === "requests"); rqBadge();
+  if (S.view === "requests") { $("#main").innerHTML = renderRequests(); rqLoadImgs(); return; }
   if (S.view === "backlog") { const kb0 = $("#kb"); if (kb0) S.blsx = kb0.scrollLeft; $("#main").innerHTML = renderBacklog() + blSetupPanel() + exportPanel(); blDraggable(); const kb1 = $("#kb"); if (kb1 && S.blsx) kb1.scrollLeft = S.blsx; return; }
   if (!d || !d.rows.length) html = (S.view === "review" || S.view === "table") ? `<div class="empty"><h2>No blocks on this day</h2><p class="hint">Plan the day first, then come back to review it.</p><div class="btnrow"><a class="btn primary" href="#plan">Go to Plan</a></div></div>` : emptyHTML();
   else if (S.view === "review") html = renderReview(d);
@@ -2904,7 +2939,202 @@ window.addEventListener("online", () => { pillIdle(); syncNow(false); });
 window.addEventListener("offline", pillIdle);
 $("#reloadBtn").onclick = () => { try { saveLocal(); } catch(e){} location.reload(); };
 $("#datePick").addEventListener("change", e => setDate(e.target.value));
-function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
+/* ---------- v31: subtasks under the main tasks of the day (Plan and Actual) ---------- */
+let SUBPROJ = ""; try { SUBPROJ = localStorage.getItem("dayStructure.subProj") || ""; } catch(e){}
+function subProjs(){ return BL().items.filter(it => !isClosed(it) && it.col !== "archive" && (!it.parent || !(blGet(it.parent) || {}).parent)); }
+function subLabel(it){ return (it.parent ? blShort((blGet(it.parent) || {}).title || "") + " › " : "") + it.title; }
+function subSuggest(d, i){
+  const out = [], add = it => { if (it && !isClosed(it) && it.col !== "archive" && !out.includes(it)) out.push(it); };
+  const b = (d.prioBl || [])[i]; if (b) add(blGet(b));
+  (d.picks || []).filter(p => p.main === i && p.bl && blGet(p.bl)).forEach(p => { const it = blGet(p.bl); add(it.parent ? blGet(it.parent) : it); });
+  const ws = blWords((d.priorities || [])[i] || "");
+  if (ws.size) subProjs().map(it => { const pw = blWords(it.title + " " + (it.tags || []).join(" ")); let n = 0; ws.forEach(w => pw.forEach(q => { if (q === w || (w.length > 4 && (q.startsWith(w.slice(0, 5)) || w.startsWith(q.slice(0, 5))))) n++; })); return [it, n]; })
+    .filter(a => a[1] > 0).sort((a, c) => (a[0].parent ? 1 : 0) - (c[0].parent ? 1 : 0) || c[1] - a[1]).slice(0, 3).forEach(a => add(a[0]));
+  if (SUBPROJ && blGet(SUBPROJ)) add(blGet(SUBPROJ));
+  return out.filter(it => subProjs().includes(it)).slice(0, 4);
+}
+function subMatches(d, q){
+  q = (q || "").trim().toLowerCase(); if (q.length < 2) return [];
+  const used = pkUsed(d); (d.prioBl || []).forEach(b => b && used.add(b));
+  return BL().items.filter(it => !isClosed(it) && it.col !== "archive" && !used.has(it.id) && it.title.toLowerCase().includes(q)).slice(0, 5);
+}
+function subMatchHTML(d){
+  const f = S.subAdd, m = f ? subMatches(d, f.t) : [];
+  return m.length ? `<span class="hint" style="width:100%;text-align:left">Already in the backlog? Tap to put it here:</span>` + m.map(it => `<button type="button" class="lib" data-sx="subLink" data-v="${it.id}">↳ ${esc(it.title.length > 60 ? it.title.slice(0, 58) + "…" : it.title)}${blPath(it) ? ` <small class="hint">· ${esc(blShort(blRoot(it).title))}</small>` : ""}</button>`).join("") : "";
+}
+function subAddHTML(d, i){
+  const f = S.subAdd;
+  if (!f || f.i !== i || f.date !== S.date) return `<div class="subadd"><button type="button" class="lib" data-sx="subOpen" data-k="${i}">＋ Subtask</button></div>`;
+  const sug = subSuggest(d, i), projs = subProjs();
+  if (f.p === undefined) f.p = sug[0] ? sug[0].id : "";
+  const chips = [...sug.map(it => `<button type="button" data-sx="subPar" data-v="${it.id}" aria-pressed="${f.np == null && f.p === it.id}">${esc(subLabel(it))}</button>`),
+    `<button type="button" data-sx="subPar" data-v="" aria-pressed="${f.np == null && !f.p}">☀︎ Just today</button>`,
+    `<button type="button" data-sx="subPar" data-v="__new" aria-pressed="${f.np != null}">＋ New project</button>`].join("");
+  return `<div class="subform" data-k="${i}">
+    <input type="text" id="sf-t" data-sx-in="t" autocomplete="off" enterkeyhint="done" value="${esc(f.t || "")}" placeholder="Subtask of main task ${i + 1}" aria-label="New subtask of main task ${i + 1}">
+    <div class="ideas" id="sf-m">${subMatchHTML(d)}</div>
+    <div class="field"><span>Where it goes in the backlog</span><div class="tstate">${chips}</div>
+      ${f.np != null ? `<input type="text" id="sf-np" data-sx-in="np" autocomplete="off" value="${esc(f.np)}" placeholder="Name of the new project">` :
+      `<select id="sf-p" data-sx-in="p" aria-label="Project or task it belongs to"><option value="" ${!f.p ? "selected" : ""}>☀︎ Just today, not in the backlog</option>${projs.map(it => `<option value="${it.id}" ${f.p === it.id ? "selected" : ""}>${BCOL[it.col].e} ${esc(subLabel(it))}</option>`).join("")}</select>`}</div>
+    <div class="btnrow"><button type="button" class="btn primary" data-sx="subSave">Add subtask</button><button type="button" class="btn" data-sx="subClose">Done</button></div>
+    <p class="hint" style="margin:0;text-align:left">Enter adds it and keeps this open for the next one. In a project, it becomes a task in 🪏 Tackling.</p></div>`;
+}
+function subFocus(){ setTimeout(() => { const t = $("#sf-t"); if (t) { t.focus({preventScroll: true}); const n = t.value.length; try { t.setSelectionRange(n, n); } catch(e){} } }, 30); }
+function subSave(){
+  const f = S.subAdd, d = curDay(); if (!f || !d) return;
+  const name = (f.t || "").trim(); if (!name) { subFocus(); return; }
+  if (!((d.priorities || [])[f.i] || "").trim()) { toast("Write main task " + (f.i + 1) + " first"); return; }
+  d.picks = d.picks || []; let where = "today only";
+  if (f.np == null && !f.p) d.picks.push({id: uid(), bl: null, name, main: f.i, done: false});
+  else {
+    const B = BL(); let parent = f.p;
+    if (f.np != null) { const nm = (f.np || "").trim(); if (!nm) { const n = $("#sf-np"); if (n) n.focus(); return; } const P = blItem(nm, "tackling", null); blLog(P, "planned", "New project from the main tasks of " + dShort(d.date)); B.items.push(P); parent = P.id; f.np = null; f.p = P.id; }
+    const par = blGet(parent); if (!par) { toast("That project is gone. Pick another."); f.p = ""; render(); return; }
+    const it = blItem(name, "tackling", parent); it.tags = (par.tags || []).slice(0, 1);
+    blLog(it, "planned", "Added under main task " + (f.i + 1) + " on " + dShort(d.date)); B.items.push(it);
+    if (par.col === "ideas" || par.col === "backlog") blMove(par, "tackling");
+    d.picks.push({id: uid(), bl: it.id, name, est: null, ctx: blPath(it), main: f.i});
+    SUBPROJ = parent; try { localStorage.setItem("dayStructure.subProj", parent); } catch(e){}
+    where = blShort(blRoot(it).title); touchBacklog();
+  }
+  f.t = ""; touch(S.date); render(); subFocus();
+  toast("Added under main task " + (f.i + 1) + " · " + where);
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("sub")) return;
+  const a = el.dataset.sx, d = curDay(); if (!d) return;
+  if (a === "subOpen") { S.subAdd = {i: Number(el.dataset.k), date: S.date, t: "", p: undefined, np: null}; render(); subFocus(); return; }
+  if (a === "subClose") { S.subAdd = null; render(); return; }
+  if (a === "subSave") { subSave(); return; }
+  if (a === "subPar") { const f = S.subAdd; if (!f) return; if (el.dataset.v === "__new") f.np = f.np == null ? "" : null; else { f.np = null; f.p = el.dataset.v; } render(); if (f.np != null) setTimeout(() => { const n = $("#sf-np"); if (n) n.focus(); }, 30); return; }
+  if (a === "subLink") { const f = S.subAdd, it = blGet(el.dataset.v); if (!f || !it) return; d.picks = d.picks || [];
+    d.picks.push({id: uid(), bl: it.id, name: it.title, est: blEst(it), ctx: blPath(it), main: f.i});
+    blLog(it, "planned", "Picked for " + dShort(d.date)); if (it.col === "ideas" || it.col === "backlog") blMove(it, "tackling");
+    f.t = ""; touchBacklog(); touch(S.date); render(); subFocus(); toast("Put under main task " + (f.i + 1)); return; }
+});
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.sxIn; if (!k || !S.subAdd) return; S.subAdd[k] = e.target.value;
+  if (k === "t") { const m = $("#sf-m"), d = curDay(); if (m && d) m.innerHTML = subMatchHTML(d); } });
+document.addEventListener("change", e => { if (e.target.id === "sf-p" && S.subAdd) { S.subAdd.p = e.target.value; render(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && (e.target.dataset.sxIn === "t" || e.target.dataset.sxIn === "np") && !e.isComposing) { e.preventDefault(); subSave(); }
+  if (e.key === "Escape" && e.target.dataset && e.target.dataset.sxIn && S.subAdd) { S.subAdd = null; render(); } });
+
+/* ---------- v31: Requests tab: ask Claude for changes to this app, with text and screenshots ----------
+   Saved as the synced doc "requests" (data/requests.json in the private data repo); screenshots go to data/requests/<id>.jpg.
+   Claude checks the doc on a schedule, works on items with status "new", and answers in the same item. Items merge by id (newer "upd" wins),
+   so the app and Claude can both write without losing each other's changes. */
+const RQ_IMG_KEY = "dayStructure.reqImgs", RQ_DRAFT_KEY = "dayStructure.reqDraft";
+const RQ_ST = {sending: ["⏳", "Uploading screenshots"], new: ["📨", "Sent, waiting for Claude"], working: ["🛠️", "Claude is on it"], question: ["❓", "Claude has a question"], done: ["✅", "Done, live in the app"], declined: ["✋", "Not done"], closed: ["🗂️", "Closed"]};
+const RQ = () => { if (!S.requests || !Array.isArray(S.requests.items)) S.requests = {items: [], updatedAt: 0}; return S.requests; };
+const rqImgs = () => { try { return JSON.parse(localStorage.getItem(RQ_IMG_KEY) || "{}"); } catch(e){ return {}; } };
+function rqImgsSet(o){ try { localStorage.setItem(RQ_IMG_KEY, JSON.stringify(o)); return true; } catch(e){ return false; } }
+let RQD = {text: "", imgs: []}; try { RQD = Object.assign(RQD, JSON.parse(localStorage.getItem(RQ_DRAFT_KEY) || "{}")); } catch(e){}
+function rqDraftSave(){ try { localStorage.setItem(RQ_DRAFT_KEY, JSON.stringify(RQD)); } catch(e){ toast("This device's storage is full. Send or remove a screenshot."); } }
+function rqMerge(a, b){
+  const m = {}; [...((a && a.items) || []), ...((b && b.items) || [])].forEach(it => { if (it && it.id && (!m[it.id] || (it.upd || 0) > (m[it.id].upd || 0))) m[it.id] = it; });
+  return {items: Object.values(m).sort((x, y) => (y.created || 0) - (x.created || 0)), updatedAt: Math.max((a && a.updatedAt) || 0, (b && b.updatedAt) || 0)};
+}
+function rqIncoming(data){
+  const before = JSON.stringify(RQ().items), merged = rqMerge(RQ(), data);
+  const changed = JSON.stringify(merged.items) !== before, localNewer = JSON.stringify(merged.items) !== JSON.stringify(rqMerge({items: []}, data).items);
+  S.requests = merged; if (localNewer) touchRequests(true);
+  return changed;
+}
+function touchRequests(keepStamp){ RQ(); S.requests.updatedAt = Math.max(Date.now(), (S.requests.updatedAt || 0) + 1); saveLocal(); queueCloud("requests", () => S.requests); }
+const rqSync = () => !!(window.dsSync && window.dsSync.ready && window.dsSync.ready());
+function rqCompress(file){
+  return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const max = 1600, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
+      res({data: c.toDataURL("image/jpeg", 0.82), w, h}); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("not an image")); }; im.src = url; });
+}
+async function rqAddFiles(files){
+  const list = [...files].filter(f => f && /^image\//.test(f.type)); if (!list.length) return;
+  for (const f of list) { try { const {data, w, h} = await rqCompress(f); const id = uid() + uid(); const st = rqImgs(); st[id] = data; if (!rqImgsSet(st)) { toast("Not enough room on this device for that screenshot"); break; } RQD.imgs.push({id, w, h}); } catch(e){ toast("That file couldn't be read as an image"); } }
+  rqDraftSave(); rqRedrawComposer();
+}
+const RQURL = {};
+function rqSrc(img){ const loc = rqImgs()[img.id]; if (loc) return loc; return RQURL[img.id] || ""; }
+async function rqLoadImgs(){
+  if (!rqSync()) return; const need = RQ().items.flatMap(it => (it.msgs || []).flatMap(m => m.imgs || [])).filter(im => im.up && !RQURL[im.id] && !rqImgs()[im.id]);
+  for (const im of need.slice(0, 12)) { try { const b = await window.dsSync.getFile(im.path); RQURL[im.id] = URL.createObjectURL(b); document.querySelectorAll(`img[data-rqi="${im.id}"]`).forEach(x => { x.src = RQURL[im.id]; }); } catch(e){ break; } }
+}
+let RQUP = false;
+async function rqUpload(){
+  if (RQUP || !rqSync() || !navigator.onLine) return; RQUP = true;
+  try {
+    for (const it of RQ().items) { let ch = false;
+      for (const m of it.msgs || []) for (const im of m.imgs || []) { if (im.up) continue; const loc = rqImgs()[im.id]; if (!loc) continue;
+        await window.dsSync.putFile(im.path, loc.split(",")[1]); im.up = true; ch = true;
+        const st = rqImgs(); RQURL[im.id] = loc; delete st[im.id]; rqImgsSet(st); }
+      const left = (it.msgs || []).some(m => (m.imgs || []).some(im => !im.up));
+      if (!left && it.status === "sending") { it.status = "new"; ch = true; }
+      if (ch) { it.upd = Date.now(); touchRequests(); }
+    }
+  } catch(e){ } finally { RQUP = false; if (S.view === "requests") safeRender(); }
+}
+function rqSend(){
+  const text = (RQD.text || "").trim(); if (!text && !RQD.imgs.length) { const t = $("#rq-text"); if (t) t.focus(); return; }
+  const now = Date.now(), id = "r" + now.toString(36) + uid().slice(0, 3);
+  const imgs = RQD.imgs.map((im, k) => ({id: im.id, path: "requests/" + id + "-" + (k + 1) + ".jpg", w: im.w, h: im.h, up: false}));
+  RQ().items.unshift({id, created: now, upd: now, status: imgs.length ? "sending" : "new", msgs: [{from: "me", at: now, text, imgs}]});
+  RQD = {text: "", imgs: []}; rqDraftSave(); touchRequests(); render(); rqUpload();
+  toast(rqSync() ? "Sent. Claude picks it up on the next check." : "Saved on this device. Set up sync (⚙︎) so it reaches Claude.");
+}
+function rqReply(id){
+  const it = RQ().items.find(x => x.id === id), ta = $("#rqr-" + id); if (!it || !ta) return; const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+  it.msgs = it.msgs || []; it.msgs.push({from: "me", at: Date.now(), text, imgs: []}); it.status = "new"; it.upd = Date.now(); delete (S.rqOpen || {})["r-" + id];
+  touchRequests(); render(); toast("Sent to Claude");
+}
+function rqImgHTML(im, rm){ const src = rqSrc(im); return `<span class="rqim"><img data-rqi="${im.id}" alt="Screenshot" ${src ? `src="${src}"` : ""} style="aspect-ratio:${im.w || 4}/${im.h || 3}">${rm ? `<button type="button" class="x" data-sx="rqRmImg" data-v="${im.id}" aria-label="Remove screenshot">×</button>` : ""}</span>`; }
+function rqComposerHTML(){
+  return `<div class="rqc" id="rqc">
+    <textarea id="rq-text" data-rq-in="1" rows="4" placeholder="What should change? Paste screenshots straight in here (⌘V), or add them below.">${esc(RQD.text)}</textarea>
+    ${RQD.imgs.length ? `<div class="rqims">${RQD.imgs.map(im => rqImgHTML(im, true)).join("")}</div>` : ""}
+    <div class="btnrow"><label class="btn rqfile">📎 Add screenshot<input type="file" id="rq-file" accept="image/*" multiple hidden></label><button type="button" class="btn primary" data-sx="rqSend">Send to Claude</button></div></div>`;
+}
+function rqRedrawComposer(){ const c = $("#rqc"); if (!c) return; const a = document.activeElement && document.activeElement.id === "rq-text"; c.outerHTML = rqComposerHTML(); if (a) { const t = $("#rq-text"); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+function rqItemHTML(it){
+  const [e, l] = RQ_ST[it.status] || ["•", it.status], open = (S.rqOpen || {})["r-" + it.id], m0 = (it.msgs || [])[0] || {text: ""};
+  const title = (m0.text || "Screenshot").split("\n")[0], closed = it.status === "closed";
+  return `<details class="rqi st-${esc(it.status)}" data-rq="${it.id}" ${open ? "open" : ""}><summary><span class="rqe">${e}</span><span class="rqt"><b>${esc(title.length > 90 ? title.slice(0, 88) + "…" : title)}</b><small class="hint">${esc(l)} · ${esc(new Date(it.created).toLocaleDateString(undefined, {month: "short", day: "numeric"}))}${it.msgs && it.msgs.length > 1 ? " · " + it.msgs.length + " messages" : ""}</small></span></summary>
+    <div class="rqb">${(it.msgs || []).map(m => `<div class="rqm ${m.from === "claude" ? "cl" : "me"}"><small class="hint">${m.from === "claude" ? "Claude" : "You"} · ${esc(new Date(m.at).toLocaleString(undefined, {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}))}</small>${m.text ? `<div class="rqtx">${esc(m.text)}</div>` : ""}${(m.imgs || []).length ? `<div class="rqims">${m.imgs.map(im => rqImgHTML(im)).join("")}</div>` : ""}</div>`).join("")}
+      ${closed ? "" : `<textarea id="rqr-${it.id}" rows="2" placeholder="${it.status === "question" ? "Your answer" : "Add something, or ask for a change to this"}"></textarea>`}
+      <div class="btnrow">${closed ? `<button type="button" class="btn" data-sx="rqReopen" data-v="${it.id}">Reopen</button>` : `<button type="button" class="btn primary" data-sx="rqReply" data-v="${it.id}">Send</button><button type="button" class="btn ghost" data-sx="rqClose" data-v="${it.id}">${it.status === "done" || it.status === "declined" ? "Archive" : "Withdraw"}</button>`}</div></div></details>`;
+}
+function renderRequests(){
+  const items = RQ().items, open = items.filter(it => it.status !== "closed"), shut = items.filter(it => it.status === "closed");
+  const q = open.filter(it => it.status === "question").length;
+  return `<section class="rqwrap">
+    <h2>Ask Claude for a change</h2>
+    <p class="hint" style="text-align:left;margin:0">Describe what you'd like this planner to do differently. Claude checks for new requests every hour from 7:00 to 22:00, builds the change, and puts it live. You'll see the answer here, and in your project chat.</p>
+    ${rqSync() ? "" : `<div class="note"><p>Sync isn't set up on this device, so requests stay here until it is. Tap ⚙︎ at the top to connect your private data repo.</p></div>`}
+    ${rqComposerHTML()}
+    <h3>Your requests${q ? ` · ${q} question${q === 1 ? "" : "s"} for you` : ""}</h3>
+    ${open.length ? `<div class="rqlist">${open.map(rqItemHTML).join("")}</div>` : `<p class="hint">Nothing yet.</p>`}
+    ${shut.length ? subBox("rqold", "Archived", shut.length, `<div class="rqlist">${shut.map(rqItemHTML).join("")}</div>`) : ""}
+  </section>`;
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("rq")) return;
+  const a = el.dataset.sx, v = el.dataset.v, it = v && RQ().items.find(x => x.id === v);
+  if (a === "rqSend") { rqSend(); return; }
+  if (a === "rqRmImg") { RQD.imgs = RQD.imgs.filter(im => im.id !== v); const st = rqImgs(); delete st[v]; rqImgsSet(st); rqDraftSave(); rqRedrawComposer(); return; }
+  if (a === "rqReply") { rqReply(v); return; }
+  if (a === "rqClose" && it) { it.prevStatus = it.status; it.status = "closed"; it.upd = Date.now(); touchRequests(); render(); toast("Archived"); return; }
+  if (a === "rqReopen" && it) { it.status = it.prevStatus && it.prevStatus !== "closed" ? it.prevStatus : "new"; it.upd = Date.now(); touchRequests(); render(); return; }
+});
+document.addEventListener("toggle", e => { const dd = e.target; if (dd.dataset && dd.dataset.rq) { S.rqOpen = S.rqOpen || {}; S.rqOpen["r-" + dd.dataset.rq] = dd.open; if (dd.open) { rqLoadImgs(); const it = RQ().items.find(x => x.id === dd.dataset.rq); if (it && it.status === "done" && !it.seen) { it.seen = true; it.upd = Date.now(); touchRequests(); rqBadge(); } } } }, true);
+document.addEventListener("input", e => { if (e.target.dataset && e.target.dataset.rqIn) { RQD.text = e.target.value; rqDraftSave(); } });
+document.addEventListener("change", e => { if (e.target.id === "rq-file") { rqAddFiles(e.target.files); e.target.value = ""; } });
+document.addEventListener("paste", e => { if (S.view !== "requests") return; const files = [...((e.clipboardData && e.clipboardData.items) || [])].filter(x => x.kind === "file" && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); rqAddFiles(files); } });
+document.addEventListener("dragover", e => { if (S.view === "requests" && e.target.closest && e.target.closest("#rqc")) e.preventDefault(); });
+document.addEventListener("drop", e => { if (S.view === "requests" && e.target.closest && e.target.closest("#rqc")) { e.preventDefault(); rqAddFiles((e.dataTransfer && e.dataTransfer.files) || []); } });
+window.addEventListener("online", () => setTimeout(rqUpload, 2000));
+setTimeout(rqUpload, 4000);
+function rqBadge(){ const t = document.getElementById("rqTab"); if (!t) return; const n = RQ().items.filter(it => it.status === "question" || (it.status === "done" && !it.seen)).length; t.innerHTML = "Requests" + (n ? `<sup class="rqdot">${n}</sup>` : ""); }
+function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
 /* ---------- boot ---------- */

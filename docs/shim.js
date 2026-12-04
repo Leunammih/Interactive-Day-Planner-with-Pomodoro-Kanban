@@ -150,6 +150,31 @@
     };
   }
 
+  /* ---------- files outside the synced docs (screenshots for change requests): data/<sub>/<name>, never pulled as docs ---------- */
+  window.dsSync = {
+    ready,
+    async putFile(path, base64) {
+      if (!ready()) throw { code: "not_set_up" };
+      const { repo, branch } = cfg();
+      const url = `/repos/${repo}/contents/${DIR}${path.split("/").map(encodeURIComponent).join("/")}`;
+      const body = { message: "Add " + path, content: base64, branch };
+      let res = await gh(url, { method: "PUT", body: JSON.stringify(body) });
+      if (res.status === 422 || res.status === 409) {   // already there (an earlier try got through): keep it
+        const cur = await gh(url + "?ref=" + encodeURIComponent(branch));
+        if (cur.ok) return true;
+      }
+      if (!res.ok) fail(res);
+      return true;
+    },
+    async getFile(path) {
+      if (!ready()) throw { code: "not_set_up" };
+      const { repo, branch } = cfg();
+      const res = await gh(`/repos/${repo}/contents/${DIR}${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`, { headers: { "Accept": "application/vnd.github.raw+json" } });
+      if (!res.ok) fail(res);
+      return res.blob();
+    }
+  };
+
   /* ---------- downloads ---------- */
   const downloads = {
     async save({ filename, data }) {
