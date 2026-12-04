@@ -1362,6 +1362,7 @@ function renderPlanOrActual(d){
   if (bk) { const n = bk.day.rows.length, lg = bk.day.rows.filter(r => r.status && r.status !== "todo").length, t = new Date(bk.at);
     top += `<div class="note example" style="border-color:var(--came)"><p><b>A fuller version of this day was saved</b> ${bk.from === "account" ? "in your account" : "on this device"} at ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}: ${n} blocks, ${lg} logged. This day now has ${d.rows.length} blocks.</p><div class="btnrow"><button class="btn primary" data-act="restoreBak">Restore that version</button></div></div>`; }
   if (d.example) top += `<div class="note example"><p>These three blocks come from your message, including the notes you gave as examples. Edit them, add the rest of your day, or clear the day.</p><button class="btn" data-act="clearDay">Clear day</button></div>`;
+  if (S.date !== todayISO()) top += `<div class="note notoday"><p>You're looking at <b>${esc(niceDate(S.date))}</b>, not today. Changes here go into that day.</p><button class="btn primary" data-act="goTodayNote">Go to today</button></div>`;
   if (d.autoBuilt && S.view === "plan") top += `<div class="note example"><p>Built from Thursday: start at 7:30, Thursday's updated content and durations, then your Pomodoro rhythm. Orange "Last time" lines are Thursday's comments.</p><button class="btn" data-act="dismissBuilt">Got it</button></div>`;
   if (S.view === "plan") {
     top += d.original
@@ -2056,6 +2057,7 @@ document.addEventListener("click", e => {
       const tom = pkToTomorrow(d, [{bl: b || null, name: d.priorities[i], ctx: it ? blPath(it) : "", note: (d.prioN || [])[i] || ""}, ...att]);
       d.picks = d.picks.filter(p => !att.includes(p)); d.prioMoved = d.prioMoved || ["", "", ""]; d.prioMoved[i] = tom;
       toast(`Moved to ${dShort(tom)}${att.length ? " with " + att.length + " item" + (att.length === 1 ? "" : "s") : ""}, waiting to be sorted there`); break; }
+    case "goTodayNote": setDate(todayISO()); return;
     case "editList": S.editList = S.editList === el.dataset.list ? null : el.dataset.list; render(); return;
     case "rmLib": { const k = el.dataset.list; S.settings = JSON.parse(JSON.stringify(SET())); S.settings[k] = (S.settings[k] || []).filter(x => x !== v); touchSettings(); render(); toast("Removed from the list · ↶ to undo"); return; }
     case "smallPomo": smallPomoSheet(el.dataset.k); return;
@@ -2945,7 +2947,15 @@ $("#syncBtn").onclick = () => syncNow(true);
 $("#undoBtn").onclick = () => undo();
 window.addEventListener("online", () => { pillIdle(); syncNow(false); });
 window.addEventListener("offline", pillIdle);
-$("#reloadBtn").onclick = () => { try { saveLocal(); } catch(e){} location.reload(); };
+/* reload: save, push what's waiting, remember where you are, then load the newest version */
+function rememberSpot(){ try { sessionStorage.setItem("dayStructure.resume", JSON.stringify({date: S.date, view: S.view, open: S.open, y: window.scrollY, at: Date.now()})); } catch(e){} }
+window.addEventListener("pagehide", () => { try { saveLocal(); } catch(e){} rememberSpot(); });
+$("#reloadBtn").onclick = async () => {
+  try { saveLocal(); } catch(e){} rememberSpot(); toast("Saving, then loading the newest version…");
+  try { if (coll && navigator.onLine) { [...dirty].forEach(id => { clearTimeout(pending[id]); if (!writing[id]) flush(id, getterFor(id)); });
+      const t0 = Date.now(); while (Object.values(writing).some(Boolean) && Date.now() - t0 < 4000) await new Promise(r => setTimeout(r, 150)); }
+    if (window.dsSync && window.dsSync.flush) await Promise.race([window.dsSync.flush(), new Promise(r => setTimeout(r, 5000))]); } catch(e){}
+  location.reload(); };
 $("#datePick").addEventListener("change", e => setDate(e.target.value));
 /* ---------- v31: subtasks under the main tasks of the day (Plan and Actual) ---------- */
 let SUBPROJ = ""; try { SUBPROJ = localStorage.getItem("dayStructure.subProj") || ""; } catch(e){}
@@ -3149,7 +3159,10 @@ window.addEventListener("hashchange", route);
 loadLocal();
 if (!Object.keys(S.days).length && todayISO() <= "2026-11-05") { const t = todayISO(); S.days[t] = {date:t, rows:EXAMPLE_ROWS.map(mkRow), planLocked:false, reflection:"", priorities:["","",""], updatedAt:0, example:true}; }
 if (!location.hash && curDay() && curDay().example) S.view = "actual";
+let RESUME = null; try { RESUME = JSON.parse(sessionStorage.getItem("dayStructure.resume") || "null"); sessionStorage.removeItem("dayStructure.resume"); } catch(e){}
+if (RESUME && Date.now() - (RESUME.at || 0) < 3 * 3600e3 && /^\d{4}-\d{2}-\d{2}$/.test(RESUME.date || "")) { S.date = RESUME.date; S.open = RESUME.open || null; if (!location.hash && RESUME.view) history.replaceState(null, "", "#" + RESUME.view); }
 route();
+if (RESUME && RESUME.y) { const y = RESUME.y; requestAnimationFrame(() => window.scrollTo(0, y)); setTimeout(() => window.scrollTo(0, y), 400); }
 UNDO.length = 0; ubaseReset(); updateUndoBtn();
 if (T) { if (T.running && T.endAt <= Date.now()) { T.running = false; T.done = true; T.left = 0; T.doneAt = T.endAt; saveT(); } runTimer(); }
 pillIdle();
