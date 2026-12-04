@@ -368,6 +368,13 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 /* v31: subtasks under main tasks, Requests tab */
 @media (max-width:460px){.tabs a{font-size:12.5px;padding-inline:1px}}
 .rqdot{display:inline-block;min-width:15px;height:15px;line-height:15px;border-radius:8px;background:var(--came);color:#fff;font-size:10px;margin-left:2px;vertical-align:top}
+.kindrow .knew{border:1px dashed var(--line)!important;background:transparent!important;color:var(--muted)}
+.kform{display:grid;gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.kfrow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px}
+.kfrow input{font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box;text-align:left}
+.kfrow #kf-icon{text-align:center;font-size:20px}
+.kown{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 10px;font-size:13.5px}
+.kown .x{border:0;background:transparent;font-size:16px;color:var(--muted);width:26px;height:26px}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -994,6 +1001,7 @@ function typeChips(r){
   if (r.kind === "break") return chip("☕ " + (r.type || "Break"), "brk");
   if (r.kind === "restore") return chip("🌿 " + (r.type || "Restore / off"), "rst");
   if (r.kind === "interrupted") return chip("⚡ " + (r.type || "Interrupted"), "intr");
+  if (String(r.kind).startsWith("x-")) return chip((KICON[r.kind] || "✨") + " " + (r.type || KIND_TYPE[r.kind] || ""), "cus");
   return chip(r.type);
 }
 function taskCtx(t, d){ const sm = t.smallId && (d.small || []).find(x => x.id === t.smallId); const c = smCtx(sm); return c ? ` <span class="hint">· ${esc(c)}</span>` : ""; }
@@ -1034,7 +1042,7 @@ function headHTML(r, ctx){
 }
 
 const KICON = {block:"🧱", routine:"🔁", pomodoro:"🍅", break:"☕", meal:"🍽️", comms:"💬", move:"🏃‍♂️", session:"🤝", therapy:"🫶", restore:"🌿", interrupted:"⚡"};
-const KINDS = [["block","Block"],["routine","Routine"],["pomodoro","Pomodoro"],["break","Break"],["meal","Meal"],["comms","Comms & logistics"],["move","Movement & exercise"],["session","Coaching / bodywork session"],["therapy","Therapy"],["restore","Restore / off"],["interrupted","Interrupted"]].map(([k,l]) => [k, KICON[k] + " " + l]);
+let KINDS = [["block","Block"],["routine","Routine"],["pomodoro","Pomodoro"],["break","Break"],["meal","Meal"],["comms","Comms & logistics"],["move","Movement & exercise"],["session","Coaching / bodywork session"],["therapy","Therapy"],["restore","Restore / off"],["interrupted","Interrupted"]].map(([k,l]) => [k, KICON[k] + " " + l]);
 const MOVE_DURS = [15,20,30,45,60,90,120,180];
 const KIND_TYPE = {block:"", routine:"Morning routine", pomodoro:"Pomodoro", break:"Break", meal:"Meal", comms:"Communication & logistics", move:"Movement & exercise", session:"Coaching / bodywork session", therapy:"Therapy", restore:"Restore / off", interrupted:"Interrupted"};
 const LONGK = k => k === "restore" || k === "interrupted";
@@ -1052,7 +1060,7 @@ document.addEventListener("toggle", e => { const el = e.target; if (el.dataset &
 function kindRow(r, act){
   act = act || "kind"; const cur = act === "akind" ? ek(r) : r.kind;
   const label = act === "akind" ? "What it turned into" : "Kind of block";
-  return `<div class="field"><span>${label}</span><div class="kindrow" role="group" aria-label="${label}">${KINDS.map(([k,l]) => `<button type="button" data-act="${act}" data-v="${k}" data-id="${r.id}" aria-pressed="${cur===k}">${l}</button>`).join("")}</div>${act === "akind" ? `<p class="hint">${r.actualKind ? `Planned as ${esc(planLabel(r))}. Tap that kind again to undo.` : "If you used this time for something else, pick what it became."}</p>` : ""}</div>`;
+  return `<div class="field"><span>${label}</span><div class="kindrow" role="group" aria-label="${label}">${KINDS.map(([k,l]) => `<button type="button" data-act="${act}" data-v="${k}" data-id="${r.id}" aria-pressed="${cur===k}">${esc(l)}</button>`).join("")}<button type="button" class="knew" data-sx="kOpen" data-id="${r.id}" data-a="${act}">＋ New kind</button></div>${S.kForm && S.kForm.id === r.id && S.kForm.a === act ? kFormHTML() : ""}${act === "akind" ? `<p class="hint">${r.actualKind ? `Planned as ${esc(planLabel(r))}. Tap that kind again to undo.` : "If you used this time for something else, pick what it became."}</p>` : ""}</div>`;
 }
 function planLabel(r){ return r.kind === "pomodoro" ? "Pomodoro" + (r.category ? " · " + r.category : "") : (r.type || KIND_TYPE[r.kind] || "Block"); }
 function actChips(r){ return r.actualKind ? chip(KICON[r.actualKind] + " " + (r.actualType || KIND_TYPE[r.actualKind] || "Block"), r.actualKind === "break" ? "brk" : r.actualKind === "pomodoro" ? "pomo" : r.actualKind === "restore" ? "rst" : r.actualKind === "interrupted" ? "intr" : r.actualKind === "move" ? "mvt" : r.actualKind === "session" || r.actualKind === "therapy" ? "ses" : "") + `<span class="tag was">planned: ${esc(planLabel(r))}</span>` : typeChips(r); }
@@ -1429,6 +1437,7 @@ function renderReview(d){
       <div class="stat"><span>Done</span><b>${done}/${ps.length}</b><small>${changed} changed · ${skipped} skipped</small></div>
       <div class="stat"><span>Came up</span><b>${came.length}</b><small>${fmtD(came.reduce((s,r)=>s+ctx[r.id].dur,0))}</small></div>
       ${sesMin ? `<div class="stat"><span>🤝 Sessions & therapy</span><b>${fmtD(sesMin)}</b><small>coaching, bodywork, therapy</small></div>` : ""}
+      ${custKinds().map(c => { const m = kindMin("x-" + c.id); return m ? `<div class="stat"><span>${esc(c.icon + " " + c.label)}</span><b>${fmtD(m)}</b><small>your own kind</small></div>` : ""; }).join("")}
       ${moveMin ? `<div class="stat"><span>🏃‍♂️ Movement</span><b>${fmtD(moveMin)}</b><small>exercise and movement</small></div>` : ""}
       ${restMin ? `<div class="stat"><span>🌿 Restore / off</span><b>${fmtD(restMin)}</b><small>rest is part of the day</small></div>` : ""}
       ${intrMin ? `<div class="stat"><span>⚡ Interrupted</span><b>${fmtD(intrMin)}</b><small>outside your control</small></div>` : ""}
@@ -1524,6 +1533,7 @@ function exportPanel(){
 }
 
 function render(){
+  refreshKinds();
   UBUSY = true; try { maybeAutoBuild(); } finally { UBUSY = false; }
   ubaseline();
   document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === S.view ? "page" : "false"));
@@ -1560,6 +1570,7 @@ function setKind(r, k){
   if (k === "comms") { if (!r.items) r.items = []; r.type = KIND_TYPE.comms; return; }
   if (k === "routine") { if (!r.items) r.items = []; if (!r.type || /breath|meditation|dispenza/i.test(r.type)) r.type = "Morning routine"; return; }
   if (k === "move") { r.type = ""; return; }
+  if (String(k).startsWith("x-")) { r.type = KIND_TYPE[k] || ""; return; }
   if (LONGK(k)) { r.type = ""; if ((r.planDur || 0) < 60) r.planDur = 60; return; }
   if (k === "pomodoro") { r.type = "Pomodoro"; if (!r.tasks.length) r.tasks = [mkTask(),mkTask(),mkTask()]; }
   else if (k === "break") { r.type = (r.planDur||0) >= 45 ? "Long break" : "Break"; }
@@ -3184,6 +3195,32 @@ document.addEventListener("drop", e => { if (S.view === "requests" && e.target.c
 window.addEventListener("online", () => setTimeout(rqUpload, 2000));
 setTimeout(rqUpload, 4000);
 function rqBadge(){ const t = document.getElementById("rqTab"); if (!t) return; const n = RQ().items.filter(it => it.status === "question" || (it.status === "done" && !it.seen)).length; t.innerHTML = "Requests" + (n ? `<sup class="rqdot">${n}</sup>` : ""); }
+/* v33: your own kinds of block (e.g. Friends, Dates), saved in settings.kinds, usable in "Kind of block" and "What it turned into" */
+const BASE_KINDS = KINDS.slice();
+function custKinds(){ const st = S.settings || {}; return Array.isArray(st.kinds) ? st.kinds.filter(c => c && c.id && c.label) : []; }
+function refreshKinds(){ const cs = custKinds(); cs.forEach(c => { KICON["x-" + c.id] = c.icon || "✨"; KIND_TYPE["x-" + c.id] = c.label; }); KINDS = BASE_KINDS.concat(cs.map(c => ["x-" + c.id, (c.icon || "✨") + " " + c.label])); }
+function kEmoji(n){ n = String(n || "").toLowerCase(); return /friend|freund/.test(n) ? "🫂" : /date|dating|romant|partner|love/.test(n) ? "💞" : /family|famil/.test(n) ? "👨‍👩‍👧" : /read|book/.test(n) ? "📚" : /music|jam|dance/.test(n) ? "🎶" : /learn|study|course/.test(n) ? "🎓" : /admin|tax|finance/.test(n) ? "🗂️" : /nature|walk|hike|beach/.test(n) ? "🌊" : /creative|art|draw|paint/.test(n) ? "🎨" : /travel|trip/.test(n) ? "🧳" : "✨"; }
+function kFormHTML(){ const f = S.kForm, cs = custKinds();
+  return `<div class="kform"><div class="kfrow"><input type="text" id="kf-icon" data-kf="icon" value="${esc(f.icon || kEmoji(f.label))}" aria-label="Emoji" maxlength="8"><input type="text" id="kf-label" data-kf="label" autocomplete="off" value="${esc(f.label || "")}" placeholder="Name, e.g. Friends" aria-label="Name of the new kind"></div>
+    <div class="btnrow"><button type="button" class="btn primary" data-sx="kAdd">Add kind</button><button type="button" class="btn" data-sx="kClose">Close</button></div>
+    ${cs.length ? `<div class="ideas"><span class="hint" style="width:100%;text-align:left">Your own kinds (× removes it; blocks keep their name):</span>${cs.map(c => `<span class="lib kown">${esc(c.icon + " " + c.label)}<button type="button" class="x" data-sx="kDel" data-v="${c.id}" aria-label="Remove ${esc(c.label)}">×</button></span>`).join("")}</div>` : ""}</div>`; }
+function kSave(){ const f = S.kForm; if (!f) return; const lab = ($("#kf-label").value || "").trim(); if (!lab) { $("#kf-label").focus(); return; }
+  if (custKinds().some(c => c.label.toLowerCase() === lab.toLowerCase())) { toast("You already have “" + lab + "”"); return; }
+  const icon = ($("#kf-icon").value || "").trim() || kEmoji(lab);
+  S.settings = JSON.parse(JSON.stringify(SET())); S.settings.kinds = custKinds().concat([{id: uid(), label: lab, icon}]); touchSettings(); refreshKinds();
+  const c = S.settings.kinds[S.settings.kinds.length - 1], k = "x-" + c.id, d = curDay(), r = d && d.rows.find(x => x.id === f.id);
+  if (r) { if (f.a === "akind") { r.actualKind = k; r.actualType = c.label; if (r.status === "todo") r.status = "done"; } else setKind(r, k); touch(S.date); }
+  S.kForm = null; render(); toast("Added " + icon + " " + lab + (r ? " and picked it for this block" : "")); }
+document.addEventListener("click", e => { const el = e.target.closest("[data-sx]"); if (!el || !/^k(Open|Add|Close|Del)$/.test(el.dataset.sx)) return; const a = el.dataset.sx;
+  if (a === "kOpen") { S.kForm = S.kForm && S.kForm.id === el.dataset.id && S.kForm.a === el.dataset.a ? null : {id: el.dataset.id, a: el.dataset.a, label: "", icon: ""}; render(); setTimeout(() => { const i = $("#kf-label"); if (i) i.focus(); }, 30); return; }
+  if (a === "kClose") { S.kForm = null; render(); return; }
+  if (a === "kAdd") { kSave(); return; }
+  if (a === "kDel") { const c = custKinds().find(x => x.id === el.dataset.v); if (!c) return; const k = "x-" + c.id;
+    Object.values(S.days).forEach(d => { let ch = false; (d.rows || []).forEach(r => { if (r.kind === k) { r.kind = "block"; r.type = r.type || c.label; ch = true; } if (r.actualKind === k) { r.actualKind = "block"; r.actualType = r.actualType || c.label; ch = true; } }); if (ch) touch(d.date); });
+    S.settings = JSON.parse(JSON.stringify(SET())); S.settings.kinds = custKinds().filter(x => x.id !== c.id); touchSettings(); delete KICON[k]; delete KIND_TYPE[k]; refreshKinds(); render(); toast("Removed " + c.label + " · ↶ to undo"); } });
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.kf; if (!k || !S.kForm) return; S.kForm[k] = e.target.value;
+  if (k === "label" && !S.kForm.iconSet) { const ic = $("#kf-icon"); if (ic) ic.value = kEmoji(e.target.value); } if (k === "icon") S.kForm.iconSet = true; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.kf) { e.preventDefault(); kSave(); } });
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
