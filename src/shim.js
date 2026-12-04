@@ -153,6 +153,7 @@
   /* ---------- files outside the synced docs (screenshots for change requests): data/<sub>/<name>, never pulled as docs ---------- */
   window.dsSync = {
     ready,
+    async flush() { if (!ready() || !navigator.onLine) return; for (let i = 0; i < 20 && busy; i++) await new Promise(r => setTimeout(r, 200)); clearTimeout(timer); await cycle(); },
     async putFile(path, base64) {
       if (!ready()) throw { code: "not_set_up" };
       const { repo, branch } = cfg();
