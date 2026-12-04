@@ -375,6 +375,10 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .kfrow #kf-icon{text-align:center;font-size:20px}
 .kown{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;padding:3px 4px 3px 10px;font-size:13.5px}
 .kown .x{border:0;background:transparent;font-size:16px;color:var(--muted);width:26px;height:26px}
+.pnb.mpomo{display:grid;place-items:center;line-height:1.05}
+.pnb.mpomo small{font-size:10.5px;color:var(--muted)}
+.pnb.mpomo.on{border-color:var(--accent)}
+.mchips{margin:8px 0}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -528,7 +532,7 @@ details.addf>summary::before{width:30px;height:30px;font-size:17px}
 .mains{display:grid;gap:2px}
 .mt{display:grid;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
 .mt:last-child{border-bottom:0}
-.mt .pt{grid-template-columns:30px minmax(0,1fr) auto auto;gap:8px}
+.mt .pt{grid-template-columns:30px minmax(0,1fr) auto auto auto;gap:8px}
 .mt .pt .cbox{margin-top:4px}
 .mt.done .pin input{text-decoration:line-through;color:var(--muted)}
 .mt.moved .pin input{color:var(--muted)}
@@ -1131,7 +1135,7 @@ function tasksPlanEditor(r){
       <input type="text" autocomplete="off" list="prios" id="tn-${t.id}" data-f="task" data-k="name" data-t="${t.id}" data-id="${r.id}" value="${esc(t.name)}" placeholder="Task ${i+1}"></div>
       ${t.from ? `<div class="from">↪ ${esc(t.from)}</div>` : ""}
       <div class="tstate">${wbtn({kind:"dur", f:"task", id:r.id, t:t.id, k:"est", val:t.est, empty:"est.", title:"Estimated time", max:60, cls:"sm"})}<span class="tmv"><button type="button" class="mv" data-act="tMove" data-t="${t.id}" data-id="${r.id}" aria-label="Move to another Pomodoro" title="Move to another Pomodoro">⇄</button><button type="button" class="mv" data-act="tUp" data-t="${t.id}" data-id="${r.id}" aria-label="Move task up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="mv" data-act="tDown" data-t="${t.id}" data-id="${r.id}" aria-label="Move task down" ${i === r.tasks.length - 1 ? "disabled" : ""}>↓</button><button type="button" class="x" data-act="rmTask" data-t="${t.id}" data-id="${r.id}" aria-label="Remove task">×</button></span></div>${pomoSubHTML(r, t)}</div>`).join("")}</div></div>
-    <div class="btnrow"><button class="btn" data-act="addTask" data-id="${r.id}">+ Task</button><span class="hint" style="align-self:center">Estimated ${sum} of 25 min</span></div>${smallChips(r, curDay())}`;
+    ${mainChips(r)}<div class="btnrow"><button class="btn" data-act="addTask" data-id="${r.id}">+ Task</button><span class="hint" style="align-self:center">Estimated ${sum} of 25 min</span></div>${smallChips(r, curDay())}`;
 }
 function nextPomo(r, d){ const i = d.rows.indexOf(r); return d.rows.slice(i + 1).find(x => x.kind === "pomodoro" && !x.actualKind && x.status !== "skipped"); }
 function tasksActualEditor(r, d){
@@ -1140,7 +1144,7 @@ function tasksActualEditor(r, d){
   const nDone = tasks.filter(t => t.outcome === "done").length;
   const taskHTML = (t, i) => `<div style="--lv:${t.lvl || 0}" class="task ${t.outcome === "done" ? "is-done" : ""} ${t.outcome === "carried" ? "is-carried" : ""}">
       <div class="row"><button type="button" class="cbox" data-act="tCheck" data-t="${t.id}" data-id="${r.id}" aria-pressed="${t.outcome === "done"}" aria-label="Done">✓</button>
-        <input type="text" autocomplete="off" id="tn-${t.id}" data-f="task" data-k="name" data-t="${t.id}" data-id="${r.id}" value="${esc(t.name)}" placeholder="Task ${i+1}"></div>
+        <input type="text" autocomplete="off" list="prios" id="tn-${t.id}" data-f="task" data-k="name" data-t="${t.id}" data-id="${r.id}" value="${esc(t.name)}" placeholder="Task ${i+1}"></div>
       ${t.from ? `<div class="from">↪ ${esc(t.from)}</div>` : ""}${t.carriedTo ? `<div class="from">→ moved to the ${esc(t.carriedLabel || "next")} Pomodoro</div>` : ""}
       <div class="tstate">
         <button type="button" data-act="outcome" data-v="partial" data-t="${t.id}" data-id="${r.id}" aria-pressed="${t.outcome==="partial"}">◐ Partly</button>
@@ -1162,7 +1166,7 @@ function tasksActualEditor(r, d){
     ${r.overtime ? `<p class="hint" style="color:var(--came)">Worked ${r.overtime} min past the 25 minutes.</p>` : ""}
     ${tasks.length ? `<div class="psum"><span><b>${nDone}/${tasks.length}</b> done</span><span>Estimated <b>${est} min</b></span><span>Took <b>${act} min</b></span>${est && act ? `<span>${act > est ? "+" : ""}${act - est} min vs estimate</span>` : ""}</div>` : ""}</div>
     ${smallChips(r, d)}
-    <div class="btnrow"><button class="btn" data-act="addTask" data-id="${r.id}">+ Task for this session</button><button class="btn came" data-act="addExtra" data-id="${r.id}">+ Extra task I ended up doing</button></div></div></details>
+    ${mainChips(r)}<div class="btnrow"><button class="btn" data-act="addTask" data-id="${r.id}">+ Task for this session</button><button class="btn came" data-act="addExtra" data-id="${r.id}">+ Extra task I ended up doing</button></div></div></details>
     <div class="field"><span>Interruptions</span><div class="tally"><button type="button" data-act="intr" data-v="-1" data-id="${r.id}" aria-label="One less">−</button><b>${r.interrupts||0}</b><button type="button" data-act="intr" data-v="1" data-id="${r.id}" aria-label="One more">+</button><span class="hint">Tap + each time something pulls you out</span></div></div>`;
 }
 
@@ -1322,6 +1326,7 @@ function priosHTML(d){
       <div class="pin"><input type="text" autocomplete="off" id="prio-${i}" data-f="prio" data-k="${i}" value="${esc(pr[i])}" placeholder="${i === 0 ? "Main task 1, e.g. Prepare the workshop" : "Main task " + (i + 1) + (i === 2 ? " (optional)" : "")}" aria-label="Main task ${i + 1}">${cx ? `<small class="hint">↳ ${esc(cx)}</small>` : ""}${mv ? `<small class="hint">→ Moved to ${esc(dShort(mv))}, waiting to be sorted there</small>` : ""}
         ${showN ? `<textarea id="prion-${i}" data-f="prioN" data-k="${i}" rows="1" placeholder="Notes for main task ${i + 1}" aria-label="Notes for main task ${i + 1}">${esc(pn[i] || "")}</textarea>` : ""}</div>
       ${showN ? "<span></span>" : `<button type="button" class="pnb" data-act="prioNote" data-k="${i}" aria-label="Add notes for main task ${i + 1}" title="Notes">✎</button>`}
+      ${pr[i] && !done && !mv ? (() => { const pr0 = mainPomo(d, i); return `<button type="button" class="pnb mpomo ${pr0 ? "on" : ""}" data-sx="mPomo" data-k="${i}" aria-label="${pr0 ? "In the " + fmtT(pr0.planStart) + " Pomodoro, tap to change" : "Put main task " + (i + 1) + " into a Pomodoro"}" title="${pr0 ? "In the " + fmtT(pr0.planStart) + " Pomodoro" : "Put into a Pomodoro"}">${pr0 ? "🍅<small>" + fmtT(pr0.planStart) + "</small>" : "🍅"}</button>`; })() : "<span></span>"}
       ${pr[i] && !done && !mv ? `<button type="button" class="pnb" data-act="mainTmr" data-k="${i}" aria-label="Move main task ${i + 1} to tomorrow" title="Move to tomorrow">→</button>` : "<span></span>"}</div>
       ${att.length ? `<div class="mtl">${att.map(p => pkCard(d, p)).join("")}</div>` : ""}
       ${pr[i] || (S.subAdd && S.subAdd.i === i) ? subAddHTML(d, i) : ""}
@@ -3221,6 +3226,27 @@ document.addEventListener("click", e => { const el = e.target.closest("[data-sx]
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.kf; if (!k || !S.kForm) return; S.kForm[k] = e.target.value;
   if (k === "label" && !S.kForm.iconSet) { const ic = $("#kf-icon"); if (ic) ic.value = kEmoji(e.target.value); } if (k === "icon") S.kForm.iconSet = true; });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.kf) { e.preventDefault(); kSave(); } });
+/* v34: put a main task (with its open subtasks) into one of today's Pomodoros, from the main-task list or from inside a Pomodoro */
+function mainPomo(d, i){ for (const r of (d.rows || [])) { if (r.kind !== "pomodoro" || r.status === "skipped") continue; if (r.tasks.some(t => t.outcome !== "carried" && taskMain(d, t) === i)) return r; } return null; }
+function mainToPomo(d, i, r){
+  const name = ((d.priorities || [])[i] || "").trim(); if (!name) return;
+  d.rows.forEach(x => { if (x.kind !== "pomodoro" || x === r) return; const out = new Set();
+    x.tasks.forEach((t, k) => { if (t.outcome === "done" || t.outcome === "carried" || taskMain(d, t) !== i) return; out.add(t.id); for (let j = k + 1; j < x.tasks.length && (x.tasks[j].lvl || 0) > (t.lvl || 0); j++) if (x.tasks[j].outcome !== "done") out.add(x.tasks[j].id); });
+    if (out.size) x.tasks = x.tasks.filter(t => !out.has(t.id)); });
+  if (!r) return;
+  let par = r.tasks.find(t => taskMain(d, t) === i);
+  if (!par) { par = mkTask(name, null); par.main = i; r.tasks = r.tasks.filter(t => t.name || t.est); r.tasks.push(par); }
+  const f = {i, rid: r.id, tid: par.id};
+  (d.picks || []).filter(p => p.main === i && !(p.bl ? isClosed(blGet(p.bl) || {col: "done"}) : p.done)).forEach(p => subToPomo(d, f, p));
+  if (overflowPomo(r, d)) {}
+}
+function mainChips(r){ const d = curDay(); if (!d || r.kind !== "pomodoro") return ""; const pr = d.priorities || [];
+  const opts = pr.map((p, i) => [p, i]).filter(([p, i]) => (p || "").trim() && !(d.prioDone || [])[i] && !r.tasks.some(t => taskMain(d, t) === i));
+  return opts.length ? `<div class="ideas mchips"><span class="hint" style="width:100%;text-align:left">Add a main task of the day (its subtasks come along):</span>${opts.map(([p, i]) => `<button type="button" class="lib" data-sx="mAdd" data-k="${i}" data-id="${r.id}">+ ${i + 1}. ${esc(p.length > 50 ? p.slice(0, 48) + "…" : p)}</button>`).join("")}</div>` : ""; }
+document.addEventListener("click", e => { const el = e.target.closest("[data-sx]"); if (!el || (el.dataset.sx !== "mPomo" && el.dataset.sx !== "mAdd")) return; const d = curDay(); if (!d) return; const i = Number(el.dataset.k);
+  if (el.dataset.sx === "mAdd") { const r = d.rows.find(x => x.id === el.dataset.id); if (!r) return; mainToPomo(d, i, r); touch(S.date); render(); toast("Main task " + (i + 1) + " is in this Pomodoro"); return; }
+  const n = (d.picks || []).filter(p => p.main === i && !(p.bl ? isClosed(blGet(p.bl) || {col: "done"}) : p.done)).length;
+  pomoPickSheet("Put into a Pomodoro", (d.priorities[i] || "Main task " + (i + 1)) + (n ? ` · with its ${n} open subtask${n === 1 ? "" : "s"}` : ""), mainPomo(d, i), null, (r, d) => { mainToPomo(d, i, r); toast(r ? "In the " + fmtT(r.planStart) + " Pomodoro" + (n ? " with " + n + " subtask" + (n === 1 ? "" : "s") : "") : "Taken out of the Pomodoro"); }); });
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
