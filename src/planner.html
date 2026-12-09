@@ -444,6 +444,32 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .ideas button.tlf[aria-pressed="true"]{background:color-mix(in srgb, var(--gc) 20%, var(--surface));color:var(--ink);border-color:var(--gc)}
 .ideas button.tlf[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
 .ideas button.tlf.g{font-weight:700}
+.tlmgbtn{border:1px dashed var(--line);background:transparent;border-radius:9px;padding:8px 10px;font-size:14px;color:var(--muted);font-weight:600;justify-self:start}
+.tlhit{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;text-align:left;color:var(--ink);font:inherit}
+.tlpen{color:var(--muted);font-size:13px;opacity:.6}
+.tllist li.ed{border-color:var(--gc)}
+.tledit{display:grid;gap:8px;padding:6px 0 2px}
+.tlfl{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.tlfl select,.tlmg select,.tlmg input:not([type=color]){font:inherit;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;box-sizing:border-box}
+.tlmrow{display:flex;gap:5px;align-items:center}
+.tlmrow .btn{padding:7px 8px;min-width:40px}
+.tlmrow input{width:70px;flex:none;font:inherit;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:center}
+.tlmu{color:var(--muted);font-size:13px}
+.tlbtns{display:flex;gap:8px}
+.tlmg{display:grid;gap:10px}
+.tlmghd{display:flex;justify-content:space-between;align-items:center}
+.tlmgg{border:1px solid var(--line);border-left:5px solid var(--gc);border-radius:10px;padding:8px;display:grid;gap:6px;background:var(--surface)}
+.tlmgrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tlmgrow .tlico{width:46px;text-align:center;flex:none}
+.tlmgrow .tlnm{flex:1;font-weight:600}
+.tlcolr{width:34px;height:34px;border:0;padding:0;background:none;flex:none}
+.tlmg .x{border:0;background:none;color:var(--muted);font-size:17px;width:32px;height:32px;flex:none}
+.tlmg .x:disabled{opacity:.25}
+.tlsubl{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.tlsubl li{display:grid;grid-template-columns:minmax(0,1fr) 104px 30px;gap:5px;align-items:center}
+.tlsubl select{font-size:14px!important;padding:7px 4px!important}
+.tlask{display:grid;gap:6px;background:color-mix(in srgb, var(--bad) 8%, var(--surface));border-radius:8px;padding:8px;font-size:14px}
+.tlask select{flex:1}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -3380,14 +3406,28 @@ const TL_GROUPS = [
   {id:"pgrow", icon:"🧘", label:"Personal growth", col:"#8a64a8", subs:["Yoga Nidra","Joe Dispenza meditation","Stillness","Running","Stretching","Yoga","Breathwork","Therapy session","Therapy reflection","Journalling"]}
 ];
 const TL_MINS = [5,10,15,20,30,45,60,75,90,120,150,180,240];
-const TL = { g:null, s:null, custom:false, edit:false, newSub:false, range:"day", focus:null };
+const TL = { g:null, s:null, custom:false, edit:false, newSub:false, range:"day", focus:null, ed:null, manage:false, delG:null };
 function tlGroups(){ const st = S.settings && S.settings.tgroups; return Array.isArray(st) && st.length ? st : TL_GROUPS; }
 function tlSetGroups(fn){ S.settings = JSON.parse(JSON.stringify(SET())); S.settings.tgroups = JSON.parse(JSON.stringify(tlGroups())); fn(S.settings.tgroups); touchSettings(); }
 function tlHidden(){ return (S.settings && S.settings.thide) || []; }
 function tlSetHidden(arr){ S.settings = JSON.parse(JSON.stringify(SET())); S.settings.thide = arr; touchSettings(); }
 const tlG = id => tlGroups().find(g => g.id === id) || {id, icon:"•", label:id, col:"#888", subs:[]};
 const tlKeyS = (g, s) => "s:" + g + "|" + s;
-const tlEntries = date => { const d = S.days[date]; return d && Array.isArray(d.tlog) ? d.tlog : []; };
+function tlMap(){ return (S.settings && S.settings.tmap) || {}; }
+function tlRes(g, s){ const mp = tlMap(); let k = g + "|" + s; for (let i = 0; i < 12 && mp[k] && mp[k] !== k; i++) k = mp[k]; const j = k.indexOf("|"); return {g:k.slice(0, j), s:k.slice(j + 1)}; }
+const tlEntries = date => { const d = S.days[date]; if (!d || !Array.isArray(d.tlog)) return []; const mp = tlMap(); return Object.keys(mp).length ? d.tlog.map(e => Object.assign({}, e, tlRes(e.g, e.s))) : d.tlog; };
+function tlSetAll(fn){ S.settings = JSON.parse(JSON.stringify(SET())); const st = S.settings; st.tgroups = JSON.parse(JSON.stringify(tlGroups())); if (!st.tmap) st.tmap = {}; fn(st); touchSettings(); }
+/* move every entry (all days) from one activity to another, and remember it for days synced later */
+function tlRemap(st, fg, fs, tg, ts){
+  const fk = fg + "|" + fs, tk = tg + "|" + ts; if (fk === tk) return;
+  Object.keys(st.tmap).forEach(k => { if (st.tmap[k] === fk) st.tmap[k] = tk; });
+  st.tmap[fk] = tk; delete st.tmap[tk];
+  if (Array.isArray(st.thide)) st.thide = st.thide.map(h => h === "s:" + fk ? "s:" + tk : h);
+  Object.keys(S.days).forEach(dt => { const d = S.days[dt]; if (!d || !Array.isArray(d.tlog)) return; let ch = false;
+    d.tlog.forEach(e => { const r = {g:e.g, s:e.s}; const mp = st.tmap; let k = r.g + "|" + r.s; for (let i = 0; i < 12 && mp[k] && mp[k] !== k; i++) k = mp[k]; const j = k.indexOf("|"); const g2 = k.slice(0, j), s2 = k.slice(j + 1); if (g2 !== e.g || s2 !== e.s) { e.g = g2; e.s = s2; ch = true; } });
+    if (ch) touch(dt); });
+}
+function tlUsed(gid){ const set = new Set(); Object.keys(S.days).forEach(dt => tlEntries(dt).forEach(e => { if (e.g === gid) set.add(e.s); })); return [...set]; }
 function tlShown(e){ const h = tlHidden(); return !h.includes("g:" + e.g) && !h.includes(tlKeyS(e.g, e.s)); }
 const tlWeekStart = iso => { const [y,m,d] = iso.split("-").map(Number); const wd = (new Date(y, m-1, d).getDay() + 6) % 7; return addDays(iso, -wd); };
 function tlRangeDates(){
@@ -3402,14 +3442,16 @@ const tlH = m => m >= 60 ? (Math.round(m / 6) / 10) + " h" : m + " min";
 
 function tlLogHTML(){
   const gs = tlGroups(), g = TL.g ? tlG(TL.g) : null;
+  if (TL.manage) return tlManageHTML();
   let h = `<div class="tlstep"><span class="tlno">1</span><div class="tlgrid">${gs.map(x => `<button type="button" class="tlg" data-sx="tlG" data-v="${esc(x.id)}" aria-pressed="${TL.g === x.id}" style="--gc:${esc(x.col)}"><span>${esc(x.icon)}</span>${esc(x.label)}</button>`).join("")}</div></div>`;
   if (g) {
     h += `<div class="tlstep"><span class="tlno">2</span><div class="ideas">${g.subs.map(s => TL.edit
       ? `<button type="button" class="rmchip" data-sx="tlRm" data-v="${esc(s)}" aria-label="Remove ${esc(s)} from the list">${esc(s)}</button>`
       : `<button type="button" data-sx="tlS" data-v="${esc(s)}" aria-pressed="${TL.s === s}">${esc(s)}</button>`).join("")}
       ${TL.newSub ? `<span class="tlnew"><input id="tl-new" type="text" placeholder="New option for ${esc(g.label)}" enterkeyhint="done"><button type="button" class="btn primary" data-sx="tlNewSave">Add</button></span>` : `<button type="button" class="lib" data-sx="tlNew">＋ New</button>`}
-      <button type="button" class="lib" data-sx="tlEdit" aria-pressed="${TL.edit}">${TL.edit ? "Done" : "✎ Edit"}</button></div></div>`;
+      <button type="button" class="lib" data-sx="tlMg">✎ Edit</button></div></div>`;
   }
+  if (!g) h += `<button type="button" class="lib tlmgbtn" data-sx="tlMg">✎ Edit groups &amp; activities</button>`;
   if (g && TL.s) {
     h += `<div class="tlstep"><span class="tlno">3</span><div><div class="quick tlmins">${TL_MINS.map(m => `<button type="button" data-sx="tlM" data-v="${m}">${m < 60 ? m + "m" : fmtD(m).replace(" h", "h").replace(" ", "")}</button>`).join("")}<button type="button" data-sx="tlCustom" aria-pressed="${TL.custom}">Custom</button></div>
       ${TL.custom ? `<span class="tlnew" style="margin-top:6px"><input id="tl-cm" type="number" inputmode="numeric" min="1" max="1440" placeholder="Minutes"><button type="button" class="btn primary" data-sx="tlCustomSave">Log</button></span>` : ""}
@@ -3417,12 +3459,32 @@ function tlLogHTML(){
   }
   return h;
 }
+function tlActOptions(cg, cs){
+  return tlGroups().map(g => { const subs = g.subs.slice(); if (g.id === cg && !subs.includes(cs)) subs.unshift(cs);
+    return `<optgroup label="${esc(g.icon + " " + g.label)}">${subs.map(x => `<option value="${esc(g.id + "|" + x)}"${g.id === cg && x === cs ? " selected" : ""}>${esc(x)}</option>`).join("")}</optgroup>`; }).join("");
+}
 function tlListHTML(){
   const es = tlEntries(S.date); if (!es.length) return `<p class="hint">Nothing logged for this day yet.</p>`;
   const tot = es.reduce((a, e) => a + e.m, 0);
-  return `<ul class="tllist">${es.map(e => { const g = tlG(e.g); return `<li style="--gc:${esc(g.col)}"><div class="tlrow"><span class="tldot"></span><b>${esc(g.icon)} ${esc(e.s)}</b><span class="tlm">${esc(fmtD(e.m))}</span><button type="button" class="x" data-sx="tlDel" data-v="${esc(e.id)}" aria-label="Delete ${esc(e.s)}">×</button></div>
+  return `<ul class="tllist">${es.map(e => { const g = tlG(e.g), ed = TL.ed === e.id; return `<li style="--gc:${esc(g.col)}"${ed ? ' class="ed"' : ""}><div class="tlrow"><button type="button" class="tlhit" data-sx="tlE" data-v="${esc(e.id)}" aria-expanded="${ed}" aria-label="Edit ${esc(e.s)}"><b>${esc(g.icon)} ${esc(e.s)}</b><span class="tlm">${esc(fmtD(e.m))}</span><span class="tlpen" aria-hidden="true">✎</span></button><button type="button" class="x" data-sx="tlDel" data-v="${esc(e.id)}" aria-label="Delete ${esc(e.s)}">×</button></div>
+    ${ed ? `<div class="tledit"><label class="tlfl"><span>Activity</span><select id="tl-es">${tlActOptions(e.g, e.s)}</select></label>
+      <div class="tlfl"><span>Time</span><div class="tlmrow"><button type="button" class="btn" data-sx="tlEm" data-v="-15">−15</button><button type="button" class="btn" data-sx="tlEm" data-v="-5">−5</button><input id="tl-em" type="number" inputmode="numeric" min="1" max="1440" value="${e.m}"><span class="tlmu">min</span><button type="button" class="btn" data-sx="tlEm" data-v="5">+5</button><button type="button" class="btn" data-sx="tlEm" data-v="15">+15</button></div></div>
+      <div class="tlbtns"><button type="button" class="btn primary" data-sx="tlESave" data-v="${esc(e.id)}">Save</button><button type="button" class="btn" data-sx="tlE" data-v="${esc(e.id)}">Cancel</button></div></div>` : ""}
     <input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="What was it, who did you meet? (optional)" enterkeyhint="done"></li>`; }).join("")}</ul>
-    <p class="hint">Logged today: <b>${esc(fmtD(tot))}</b></p>`;
+    <p class="hint">Logged today: <b>${esc(fmtD(tot))}</b> · tap an entry to change it</p>`;
+}
+function tlManageHTML(){
+  const gs = tlGroups();
+  return `<div class="tlmg"><div class="tlmghd"><b>Groups &amp; activities</b><button type="button" class="btn primary" data-sx="tlMg">Done</button></div>
+    <p class="hint" style="margin:0">Rename anything by typing. Use “Move to” to put an activity in another group: your past entries move with it.</p>
+    ${gs.map((g, gi) => { const del = TL.delG === g.id, used = tlUsed(g.id), extra = used.filter(x => !g.subs.includes(x));
+      return `<div class="tlmgg" style="--gc:${esc(g.col)}">
+      <div class="tlmgrow"><input class="tlico" data-tlg="icon" data-g="${esc(g.id)}" value="${esc(g.icon)}" aria-label="Icon for ${esc(g.label)}" maxlength="4"><input class="tlnm" data-tlg="label" data-g="${esc(g.id)}" value="${esc(g.label)}" aria-label="Group name"><input type="color" class="tlcolr" data-tlg="col" data-g="${esc(g.id)}" value="${esc(g.col)}" aria-label="Colour for ${esc(g.label)}">
+        <button type="button" class="x" data-sx="tlGUp" data-v="${esc(g.id)}" aria-label="Move ${esc(g.label)} up"${gi ? "" : " disabled"}>↑</button><button type="button" class="x" data-sx="tlGDel" data-v="${esc(g.id)}" aria-label="Delete group ${esc(g.label)}">🗑</button></div>
+      ${del ? `<div class="tlask"><span>Delete <b>${esc(g.label)}</b>? Move its ${g.subs.length + extra.length} activit${g.subs.length + extra.length === 1 ? "y" : "ies"} and past entries to:</span><div class="tlmgrow"><select id="tl-dg">${gs.filter(x => x.id !== g.id).map(x => `<option value="${esc(x.id)}">${esc(x.icon + " " + x.label)}</option>`).join("")}</select><button type="button" class="btn primary" data-sx="tlGDelOk" data-v="${esc(g.id)}">Move &amp; delete</button><button type="button" class="btn" data-sx="tlGDelNo">Cancel</button></div></div>` : ""}
+      <ul class="tlsubl">${g.subs.map(x => `<li><input class="tlnm" data-tls="${esc(x)}" data-g="${esc(g.id)}" value="${esc(x)}" aria-label="Activity name"><select class="tlmv" data-g="${esc(g.id)}" data-s="${esc(x)}" aria-label="Move ${esc(x)} to another group"><option value="">Move to…</option>${gs.filter(y => y.id !== g.id).map(y => `<option value="${esc(y.id)}">${esc(y.icon + " " + y.label)}</option>`).join("")}</select><button type="button" class="x" data-sx="tlSRm" data-g="${esc(g.id)}" data-v="${esc(x)}" aria-label="Remove ${esc(x)} from the list">×</button></li>`).join("")}</ul>
+      <span class="tlnew"><input class="tladd" data-g="${esc(g.id)}" type="text" placeholder="＋ Add activity to ${esc(g.label)}" enterkeyhint="done"></span></div>`; }).join("")}
+    <button type="button" class="lib tlmgbtn" data-sx="tlGNew">＋ New group</button></div>`;
 }
 function tlBars(sum, open){
   const gs = tlGroups(), ids = [...gs.map(g => g.id), ...Object.keys(sum.by).filter(k => !gs.some(g => g.id === k))];
@@ -3491,8 +3553,21 @@ document.addEventListener("click", e => {
   if (a === "tlCustom") { TL.custom = !TL.custom; render(); if (TL.custom) setTimeout(() => { const i = $("#tl-cm"); if (i) i.focus(); }, 30); return; }
   if (a === "tlCustomSave") { const i = $("#tl-cm"); tlAdd(i && i.value); return; }
   if (a === "tlNew") { TL.newSub = true; TL.edit = false; render(); setTimeout(() => { const i = $("#tl-new"); if (i) i.focus(); }, 30); return; }
-  if (a === "tlNewSave") { const i = $("#tl-new"), val = i && i.value.trim(); TL.newSub = false; if (val && TL.g) { if (!tlG(TL.g).subs.includes(val)) tlSetGroups(gs => { const g = gs.find(x => x.id === TL.g); if (g) g.subs.push(val); }); TL.s = val; } render(); return; }
+  if (a === "tlNewSave") { const i = $("#tl-new"), val = i && i.value.trim(); TL.newSub = false; if (val && TL.g) { if (!tlG(TL.g).subs.includes(val)) tlSetAll(st => { const g = st.tgroups.find(x => x.id === TL.g); if (g) g.subs.push(val); delete st.tmap[TL.g + "|" + val]; }); TL.s = val; } render(); return; }
   if (a === "tlEdit") { TL.edit = !TL.edit; TL.newSub = false; render(); return; }
+  if (a === "tlMg") { TL.manage = !TL.manage; TL.delG = null; TL.newSub = false; render(); if (!TL.manage) toast("Saved"); return; }
+  if (a === "tlE") { TL.ed = TL.ed === v ? null : v; render(); return; }
+  if (a === "tlEm") { const i = $("#tl-em"); if (i) i.value = Math.max(1, (Number(i.value) || 0) + Number(v)); return; }
+  if (a === "tlESave") { const d = S.days[S.date], x = d && d.tlog && d.tlog.find(y => y.id === v), sel = $("#tl-es"), mi = $("#tl-em"); if (!x || !sel) return;
+    const k = sel.value, j = k.indexOf("|"), m = Math.round(Number(mi && mi.value)); x.g = k.slice(0, j); x.s = k.slice(j + 1); if (m > 0) x.m = Math.min(1440, m); x.upd = Date.now(); touch(S.date); TL.ed = null; render(); toast("Updated · ↶ to undo"); return; }
+  if (a === "tlGUp") { tlSetAll(st => { const i = st.tgroups.findIndex(g => g.id === v); if (i > 0) { const [g] = st.tgroups.splice(i, 1); st.tgroups.splice(i - 1, 0, g); } }); render(); return; }
+  if (a === "tlGNew") { const id = "g" + uid(); tlSetAll(st => st.tgroups.push({id, icon:"⭐", label:"New group", col:"#5a7fb0", subs:[]})); render(); setTimeout(() => { const i = document.querySelector(`[data-tlg="label"][data-g="${id}"]`); if (i) { i.focus(); i.select(); } }, 30); return; }
+  if (a === "tlGDel") { const g = tlG(v); if (!g.subs.length && !tlUsed(v).length) { if (tlGroups().length < 2) return; tlSetAll(st => { st.tgroups = st.tgroups.filter(x => x.id !== v); }); if (TL.g === v) TL.g = null; render(); toast("Group deleted · ↶ to undo"); return; } TL.delG = TL.delG === v ? null : v; render(); return; }
+  if (a === "tlGDelNo") { TL.delG = null; render(); return; }
+  if (a === "tlGDelOk") { const sel = $("#tl-dg"), to = sel && sel.value; if (!to) return; const subs = [...new Set([...tlG(v).subs, ...tlUsed(v)])];
+    tlSetAll(st => { const tg = st.tgroups.find(x => x.id === to); subs.forEach(x => { tlRemap(st, v, x, to, x); if (tg && !tg.subs.includes(x)) tg.subs.push(x); }); st.tgroups = st.tgroups.filter(x => x.id !== v); if (Array.isArray(st.thide)) st.thide = st.thide.filter(h => h !== "g:" + v); });
+    if (TL.g === v) TL.g = to; TL.delG = null; render(); toast(`Moved ${subs.length} to ${tlG(to).label}`); return; }
+  if (a === "tlSRm") { const gid = el.dataset.g; tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (g) g.subs = g.subs.filter(x => x !== v); }); render(); toast("Removed from the list · past entries stay · ↶ to undo"); return; }
   if (a === "tlRm") { tlSetGroups(gs => { const g = gs.find(x => x.id === TL.g); if (g) g.subs = g.subs.filter(s => s !== v); }); if (TL.s === v) TL.s = null; render(); toast("Removed from the list · ↶ to undo"); return; }
   if (a === "tlDel") { const d = S.days[S.date]; if (!d || !d.tlog) return; d.tlog = d.tlog.filter(x => x.id !== v); touch(S.date); render(); toast("Deleted · ↶ to undo"); return; }
   if (a === "tlRange") { TL.range = v; try { localStorage.setItem("dayStructure.tlRange", v); } catch(err){} render(); return; }
@@ -3501,9 +3576,17 @@ document.addEventListener("click", e => {
   if (a === "tlHide") { const h = tlHidden().slice(), k = h.indexOf(v); if (k >= 0) h.splice(k, 1); else h.push(v); tlSetHidden(h); render(); return; }
   if (a === "tlShowAll") { tlSetHidden([]); render(); return; }
 });
+document.addEventListener("change", e => { const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.tlg) { const gid = t.dataset.g, f = t.dataset.tlg, val = t.value.trim(); if (!val) { render(); return; } tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (g) g[f] = val; }); render(); return; }
+  if (t.dataset.tls !== undefined && t.classList.contains("tlnm")) { const gid = t.dataset.g, old = t.dataset.tls, val = t.value.trim(); if (!val || val === old) { t.value = old; return; }
+    tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (!g) return; const i = g.subs.indexOf(old); if (g.subs.includes(val)) g.subs.splice(i, 1); else g.subs[i] = val; tlRemap(st, gid, old, gid, val); }); if (TL.s === old) TL.s = val; render(); toast(`Renamed to ${val}`); return; }
+  if (t.classList.contains("tlmv")) { const from = t.dataset.g, x = t.dataset.s, to = t.value; if (!to) return;
+    tlSetAll(st => { const fg = st.tgroups.find(y => y.id === from), tg = st.tgroups.find(y => y.id === to); if (fg) fg.subs = fg.subs.filter(y => y !== x); if (tg && !tg.subs.includes(x)) tg.subs.push(x); tlRemap(st, from, x, to, x); }); if (TL.g === from && TL.s === x) TL.s = null; render(); toast(`Moved ${x} to ${tlG(to).label}`); return; }
+  if (t.classList.contains("tladd")) { const gid = t.dataset.g, val = t.value.trim(); if (!val) return; tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (g && !g.subs.includes(val)) g.subs.push(val); delete st.tmap[gid + "|" + val]; }); render(); setTimeout(() => { const i = document.querySelector(`.tladd[data-g="${gid}"]`); if (i) i.focus(); }, 30); return; }
+});
 document.addEventListener("change", e => { const i = e.target.closest && e.target.closest(".tlnote"); if (!i) return; const d = S.days[S.date]; const x = d && d.tlog && d.tlog.find(y => y.id === i.dataset.tl); if (!x || x.note === i.value) return; x.note = i.value; touch(S.date); });
 document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const t = e.target;
-  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && t.classList.contains("tlnote")) { e.preventDefault(); t.blur(); } });
+  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && (t.classList.contains("tlnote") || t.classList.contains("tlnm") || t.classList.contains("tlico") || t.classList.contains("tladd"))) { e.preventDefault(); t.blur(); } else if (t.id === "tl-em") { e.preventDefault(); const b = document.querySelector('[data-sx="tlESave"]'); if (b) b.click(); } });
 try { const r = localStorage.getItem("dayStructure.tlRange"); if (r === "day" || r === "week" || r === "month") TL.range = r; } catch(e){}
 
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","time","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
