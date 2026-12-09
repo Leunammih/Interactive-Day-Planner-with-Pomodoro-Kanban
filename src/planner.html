@@ -384,6 +384,66 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 #updBar .x{border:0;background:transparent;font-size:20px;color:var(--muted);width:30px;height:30px}
 .dtform{margin-top:10px}
 .dtpick{margin:10px 0}
+/* Time tab */
+.tabs{grid-template-columns:repeat(7,1fr)}
+.tabs a{font-size:13px}
+.tlwrap{display:grid}
+.tlcard{padding:12px;display:grid;gap:12px}
+.tlstep{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start}
+.tlno{width:22px;height:22px;border-radius:50%;background:var(--sunk);color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:6px}
+.tlgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tlg{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-left:5px solid var(--gc);background:var(--surface);border-radius:10px;padding:10px 9px;font-size:14px;font-weight:600;text-align:left;min-height:48px;color:var(--ink)}
+.tlg span{font-size:18px}
+.tlg[aria-pressed="true"]{background:color-mix(in srgb, var(--gc) 18%, var(--surface));border-color:var(--gc)}
+.tlmins{gap:6px}
+.tlmins button{font-size:14px;padding:8px 10px;min-width:48px}
+.tlnew{display:flex;gap:6px;width:100%}
+.tlnew input{flex:1;min-width:0;font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.tllist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.tllist li{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gc);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.tlrow{display:flex;align-items:center;gap:8px;min-width:0}
+.tlrow b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.tlm{font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.tlrow .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;width:30px;height:30px}
+.tldot{display:none}
+.tlnote{font:inherit;font-size:15px;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.tlnote:focus{border-color:var(--accent);outline:none}
+.tlrange{grid-template-columns:repeat(3,1fr);margin-bottom:8px}
+.tlhd{margin:4px 0 10px;font-size:14px;color:var(--muted)}
+.tlhd b{color:var(--ink)}
+.tlcols{display:grid;gap:5px;align-items:end;margin-bottom:12px}
+.tlcol{display:grid;grid-template-rows:auto 120px auto;gap:3px;border:0;background:none;padding:0;justify-items:center;color:var(--muted);font-size:11px;min-width:0}
+.tlcol small{font-size:10.5px;white-space:nowrap;font-family:var(--f-mono)}
+.tlstack{width:100%;max-width:38px;height:120px;display:flex;flex-direction:column-reverse;background:var(--sunk);border-radius:6px;overflow:hidden}
+.tlstack span{display:block;width:100%}
+.tlcol.cur small:last-child{color:var(--ink);font-weight:700}
+.tlcol.cur .tlstack{outline:2px solid var(--accent);outline-offset:1px}
+.tlsplit{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.tldonut{width:116px;height:116px;border-radius:50%;flex:none;display:grid;place-items:center}
+.tldonut span{width:72px;height:72px;border-radius:50%;background:var(--bg);display:grid;place-items:center;align-content:center;text-align:center}
+.tldonut b{font-size:15px}.tldonut small{font-size:11px;color:var(--muted)}
+.tlleg{display:grid;gap:4px;font-size:13.5px;min-width:0}
+.tlleg span{display:flex;align-items:center;gap:6px}
+.tlleg i{width:10px;height:10px;border-radius:3px;background:var(--gc);flex:none}
+.tlbars{display:grid;gap:6px;margin-bottom:12px}
+.tlb{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.tlb summary,.tls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 10px;cursor:pointer;list-style:none}
+.tlb summary::-webkit-details-marker{display:none}
+.tls{padding:4px 0;cursor:default}
+.tll{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.tls .tll{font-weight:500;font-size:13.5px}
+.tlv{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.tltrack{grid-column:1/-1;height:9px;background:var(--sunk);border-radius:5px;overflow:hidden}
+.tltrack.sm{height:6px}
+.tltrack span{display:block;height:100%;background:var(--gc);border-radius:5px}
+.tls .tltrack span{opacity:.7}
+.tlsubs{padding:0 10px 8px}
+.tlfilter{border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.tlfilter summary{cursor:pointer;font-size:14px;font-weight:600}
+.tlfbody{display:grid;gap:8px;margin-top:8px}
+.ideas button.tlf[aria-pressed="true"]{background:color-mix(in srgb, var(--gc) 20%, var(--surface));color:var(--ink);border-color:var(--gc)}
+.ideas button.tlf[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
+.ideas button.tlf.g{font-weight:700}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -414,7 +474,7 @@ body.v-requests .daynav{display:none}
 .rqm.cl{background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
 .rqtx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 /* v26: backlog kanban */
-.tabs{grid-template-columns:repeat(6,1fr)}
+.tabs{grid-template-columns:repeat(7,1fr)}
 .tabs a{padding-inline:2px}
 .wrap{transition:max-width .2s}
 .wrap.wide{max-width:1320px}
@@ -590,6 +650,7 @@ details.addf>summary::before{width:30px;height:30px;font-size:17px}
       <a href="#actual" data-v="actual">Actual</a>
       <a href="#review" data-v="review">Review</a>
       <a href="#table" data-v="table">Table</a>
+      <a href="#time" data-v="time">Time</a>
       <a href="#requests" data-v="requests" id="rqTab">Requests</a>
     </nav>
   </header>
@@ -1557,6 +1618,7 @@ function render(){
   let html;
   $(".wrap").classList.toggle("wide", S.view === "backlog"); document.body.classList.toggle("v-backlog", S.view === "backlog"); document.body.classList.toggle("v-requests", S.view === "requests"); rqBadge();
   if (S.view === "requests") { $("#main").innerHTML = renderRequests(); rqLoadImgs(); return; }
+  if (S.view === "time") { $("#main").innerHTML = renderTime(); return; }
   if (S.view === "backlog") { const kb0 = $("#kb"); if (kb0) S.blsx = kb0.scrollLeft; $("#main").innerHTML = renderBacklog() + blSetupPanel() + exportPanel(); blDraggable(); const kb1 = $("#kb"); if (kb1 && S.blsx) kb1.scrollLeft = S.blsx; return; }
   if (!d || !d.rows.length) html = (S.view === "review" || S.view === "table") ? `<div class="empty"><h2>No blocks on this day</h2><p class="hint">Plan the day first, then come back to review it.</p><div class="btnrow"><a class="btn primary" href="#plan">Go to Plan</a></div></div>` : emptyHTML();
   else if (S.view === "review") html = renderReview(d);
@@ -3310,7 +3372,141 @@ document.addEventListener("click", e => { const el = e.target.closest("[data-sx]
   if (a === "dtNo") { S.dtConfirm = null; render(); return; } });
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.dt; if (k && S.dtForm) S.dtForm[k] = e.target.value; });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.dt) { e.preventDefault(); dtSave(); } });
-function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
+/* ---------- Time tab: log where the day's time went ---------- */
+const TL_GROUPS = [
+  {id:"work", icon:"💼", label:"Work", col:"#3f8f86", subs:["Circl.es work","MBWF coaching & bodywork","Facilitation: online circles","Facilitation: in-person retreats"]},
+  {id:"fgrow", icon:"🌱", label:"Facilitation growth", col:"#7a9a3a", subs:["Embodied Facilitation Training","Circle huddles","Retreat reflection","Meeting reflections","Improvement & debriefs","Mentor meetings"]},
+  {id:"life", icon:"🏡", label:"Daily life", col:"#c4832e", subs:["Organising life & logistics","Food","Helping others"]},
+  {id:"pgrow", icon:"🧘", label:"Personal growth", col:"#8a64a8", subs:["Yoga Nidra","Joe Dispenza meditation","Stillness","Running","Stretching","Yoga","Breathwork","Therapy session","Therapy reflection","Journalling"]}
+];
+const TL_MINS = [5,10,15,20,30,45,60,75,90,120,150,180,240];
+const TL = { g:null, s:null, custom:false, edit:false, newSub:false, range:"day", focus:null };
+function tlGroups(){ const st = S.settings && S.settings.tgroups; return Array.isArray(st) && st.length ? st : TL_GROUPS; }
+function tlSetGroups(fn){ S.settings = JSON.parse(JSON.stringify(SET())); S.settings.tgroups = JSON.parse(JSON.stringify(tlGroups())); fn(S.settings.tgroups); touchSettings(); }
+function tlHidden(){ return (S.settings && S.settings.thide) || []; }
+function tlSetHidden(arr){ S.settings = JSON.parse(JSON.stringify(SET())); S.settings.thide = arr; touchSettings(); }
+const tlG = id => tlGroups().find(g => g.id === id) || {id, icon:"•", label:id, col:"#888", subs:[]};
+const tlKeyS = (g, s) => "s:" + g + "|" + s;
+const tlEntries = date => { const d = S.days[date]; return d && Array.isArray(d.tlog) ? d.tlog : []; };
+function tlShown(e){ const h = tlHidden(); return !h.includes("g:" + e.g) && !h.includes(tlKeyS(e.g, e.s)); }
+const tlWeekStart = iso => { const [y,m,d] = iso.split("-").map(Number); const wd = (new Date(y, m-1, d).getDay() + 6) % 7; return addDays(iso, -wd); };
+function tlRangeDates(){
+  if (TL.range === "day") return [S.date];
+  if (TL.range === "week") { const a = tlWeekStart(S.date); return [0,1,2,3,4,5,6].map(i => addDays(a, i)); }
+  const a = addDays(tlWeekStart(S.date), -21); return Array.from({length:28}, (_, i) => addDays(a, i));
+}
+function tlSum(dates, filt){ const by = {}; let tot = 0;
+  dates.forEach(dt => tlEntries(dt).forEach(e => { if (filt && !filt(e)) return; tot += e.m; const g = by[e.g] || (by[e.g] = {m:0, subs:{}}); g.m += e.m; g.subs[e.s] = (g.subs[e.s] || 0) + e.m; }));
+  return {by, tot}; }
+const tlH = m => m >= 60 ? (Math.round(m / 6) / 10) + " h" : m + " min";
+
+function tlLogHTML(){
+  const gs = tlGroups(), g = TL.g ? tlG(TL.g) : null;
+  let h = `<div class="tlstep"><span class="tlno">1</span><div class="tlgrid">${gs.map(x => `<button type="button" class="tlg" data-sx="tlG" data-v="${esc(x.id)}" aria-pressed="${TL.g === x.id}" style="--gc:${esc(x.col)}"><span>${esc(x.icon)}</span>${esc(x.label)}</button>`).join("")}</div></div>`;
+  if (g) {
+    h += `<div class="tlstep"><span class="tlno">2</span><div class="ideas">${g.subs.map(s => TL.edit
+      ? `<button type="button" class="rmchip" data-sx="tlRm" data-v="${esc(s)}" aria-label="Remove ${esc(s)} from the list">${esc(s)}</button>`
+      : `<button type="button" data-sx="tlS" data-v="${esc(s)}" aria-pressed="${TL.s === s}">${esc(s)}</button>`).join("")}
+      ${TL.newSub ? `<span class="tlnew"><input id="tl-new" type="text" placeholder="New option for ${esc(g.label)}" enterkeyhint="done"><button type="button" class="btn primary" data-sx="tlNewSave">Add</button></span>` : `<button type="button" class="lib" data-sx="tlNew">＋ New</button>`}
+      <button type="button" class="lib" data-sx="tlEdit" aria-pressed="${TL.edit}">${TL.edit ? "Done" : "✎ Edit"}</button></div></div>`;
+  }
+  if (g && TL.s) {
+    h += `<div class="tlstep"><span class="tlno">3</span><div><div class="quick tlmins">${TL_MINS.map(m => `<button type="button" data-sx="tlM" data-v="${m}">${m < 60 ? m + "m" : fmtD(m).replace(" h", "h").replace(" ", "")}</button>`).join("")}<button type="button" data-sx="tlCustom" aria-pressed="${TL.custom}">Custom</button></div>
+      ${TL.custom ? `<span class="tlnew" style="margin-top:6px"><input id="tl-cm" type="number" inputmode="numeric" min="1" max="1440" placeholder="Minutes"><button type="button" class="btn primary" data-sx="tlCustomSave">Log</button></span>` : ""}
+      <p class="hint" style="margin-top:4px">Tap the time to log <b>${esc(TL.s)}</b>. You can add a note after.</p></div></div>`;
+  }
+  return h;
+}
+function tlListHTML(){
+  const es = tlEntries(S.date); if (!es.length) return `<p class="hint">Nothing logged for this day yet.</p>`;
+  const tot = es.reduce((a, e) => a + e.m, 0);
+  return `<ul class="tllist">${es.map(e => { const g = tlG(e.g); return `<li style="--gc:${esc(g.col)}"><div class="tlrow"><span class="tldot"></span><b>${esc(g.icon)} ${esc(e.s)}</b><span class="tlm">${esc(fmtD(e.m))}</span><button type="button" class="x" data-sx="tlDel" data-v="${esc(e.id)}" aria-label="Delete ${esc(e.s)}">×</button></div>
+    <input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="What was it, who did you meet? (optional)" enterkeyhint="done"></li>`; }).join("")}</ul>
+    <p class="hint">Logged today: <b>${esc(fmtD(tot))}</b></p>`;
+}
+function tlBars(sum, open){
+  const gs = tlGroups(), ids = [...gs.map(g => g.id), ...Object.keys(sum.by).filter(k => !gs.some(g => g.id === k))];
+  const rows = ids.filter(id => sum.by[id]).sort((a, b) => sum.by[b].m - sum.by[a].m);
+  if (!rows.length) return `<p class="hint">Nothing to show for this period${tlHidden().length ? " with the current filter" : ""}.</p>`;
+  const max = Math.max(...rows.map(id => sum.by[id].m));
+  return `<div class="tlbars">${rows.map(id => { const g = tlG(id), x = sum.by[id], pct = Math.round(x.m / sum.tot * 100);
+    const subs = Object.entries(x.subs).sort((a, b) => b[1] - a[1]), smax = subs[0][1];
+    return `<details class="tlb" style="--gc:${esc(g.col)}"${open ? " open" : ""}><summary><span class="tll">${esc(g.icon)} ${esc(g.label)}</span><span class="tlv">${esc(tlH(x.m))} · ${pct}%</span><span class="tltrack"><span style="width:${Math.max(2, x.m / max * 100)}%"></span></span></summary>
+      <div class="tlsubs">${subs.map(([s, m]) => `<div class="tls"><span class="tll">${esc(s)}</span><span class="tlv">${esc(tlH(m))}</span><span class="tltrack sm"><span style="width:${Math.max(2, m / smax * 100)}%"></span></span></div>`).join("")}</div></details>`; }).join("")}</div>`;
+}
+function tlDonut(sum){
+  const gs = tlGroups(); let acc = 0; const parts = [];
+  Object.keys(sum.by).sort((a, b) => sum.by[b].m - sum.by[a].m).forEach(id => { const p = sum.by[id].m / sum.tot * 100; parts.push(`${tlG(id).col} ${acc}% ${acc + p}%`); acc += p; });
+  return `<div class="tldonut" style="background:conic-gradient(${parts.join(",")})" role="img" aria-label="Share of time by group"><span><b>${esc(tlH(sum.tot))}</b><small>total</small></span></div>`;
+}
+function tlCols(dates, filt, labelFn){
+  const sums = dates.map(dt => tlSum([dt], filt)), max = Math.max(1, ...sums.map(s => s.tot));
+  return `<div class="tlcols" style="grid-template-columns:repeat(${dates.length},1fr)">${dates.map((dt, i) => { const s = sums[i];
+    const segs = Object.keys(s.by).sort((a, b) => s.by[b].m - s.by[a].m).map(id => `<span style="height:${s.by[id].m / max * 100}%;background:${esc(tlG(id).col)}" title="${esc(tlG(id).label)} ${esc(tlH(s.by[id].m))}"></span>`).join("");
+    return `<button type="button" class="tlcol${dt === S.date ? " cur" : ""}" data-sx="tlDay" data-v="${dt}" aria-label="${esc(shortDate(dt))}: ${esc(tlH(s.tot))}"><small>${s.tot ? esc(tlH(s.tot)).replace(" ", "") : ""}</small><span class="tlstack">${segs}</span><small>${esc(labelFn(dt))}</small></button>`; }).join("")}</div>`;
+}
+function tlWeeksCols(dates, filt){
+  const weeks = [0,1,2,3].map(w => dates.slice(w * 7, w * 7 + 7)), sums = weeks.map(ws => tlSum(ws, filt)), max = Math.max(1, ...sums.map(s => s.tot));
+  return `<div class="tlcols" style="grid-template-columns:repeat(4,1fr)">${weeks.map((ws, i) => { const s = sums[i];
+    const segs = Object.keys(s.by).sort((a, b) => s.by[b].m - s.by[a].m).map(id => `<span style="height:${s.by[id].m / max * 100}%;background:${esc(tlG(id).col)}"></span>`).join("");
+    return `<button type="button" class="tlcol${ws.includes(S.date) ? " cur" : ""}" data-sx="tlWeek" data-v="${ws[0]}"><small>${s.tot ? esc(tlH(s.tot)).replace(" ", "") : ""}</small><span class="tlstack">${segs}</span><small>${esc(shortDate(ws[0]))}</small></button>`; }).join("")}</div>`;
+}
+function tlFilterHTML(){
+  const hid = tlHidden(), gs = tlGroups(), used = new Set(); tlRangeDates().forEach(dt => tlEntries(dt).forEach(e => used.add(tlKeyS(e.g, e.s))));
+  return `<details class="tlfilter"${hid.length ? " open" : ""}><summary>Show or hide topics${hid.length ? ` · <b>${hid.length} hidden</b>` : ""}</summary>
+    <div class="tlfbody">${gs.map(g => { const gOff = hid.includes("g:" + g.id); const subs = g.subs.filter(s => used.has(tlKeyS(g.id, s)));
+      [...used].filter(k => k.startsWith("s:" + g.id + "|") && !g.subs.includes(k.slice(g.id.length + 3))).forEach(k => subs.push(k.slice(g.id.length + 3)));
+      return `<div class="ideas" style="--gc:${esc(g.col)}"><button type="button" class="tlf g" data-sx="tlHide" data-v="g:${esc(g.id)}" aria-pressed="${!gOff}">${esc(g.icon)} ${esc(g.label)}</button>${gOff ? "" : subs.map(s => `<button type="button" class="tlf" data-sx="tlHide" data-v="${esc(tlKeyS(g.id, s))}" aria-pressed="${!hid.includes(tlKeyS(g.id, s))}">${esc(s)}</button>`).join("")}</div>`; }).join("")}
+    ${hid.length ? `<button type="button" class="lib" data-sx="tlShowAll">Show everything again</button>` : ""}<p class="hint">Tap a topic to hide or show it in the charts. Your log keeps everything.</p></div></details>`;
+}
+function tlChartsHTML(){
+  const dates = tlRangeDates(), sum = tlSum(dates, tlShown);
+  const wd = dt => { const [y,m,d] = dt.split("-").map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, {weekday:"narrow"}); };
+  const title = TL.range === "day" ? niceDate(S.date) : TL.range === "week" ? "Week of " + shortDate(dates[0]) : "4 weeks from " + shortDate(dates[0]);
+  const days = new Set(dates.filter(dt => tlEntries(dt).some(tlShown))).size;
+  return `<div class="seg tlrange">${[["day","Day"],["week","Week"],["month","4 weeks"]].map(([k, l]) => `<button type="button" data-sx="tlRange" data-v="${k}" aria-pressed="${TL.range === k}">${l}</button>`).join("")}</div>
+    <p class="tlhd"><b>${esc(title)}</b>${sum.tot ? ` · ${esc(fmtD(sum.tot))} logged${TL.range !== "day" && days ? ` · ${days} day${days > 1 ? "s" : ""}, about ${esc(tlH(Math.round(sum.tot / days)))} a day` : ""}` : ""}</p>
+    ${TL.range === "week" ? tlCols(dates, tlShown, wd) : TL.range === "month" ? tlWeeksCols(dates, tlShown) : ""}
+    ${sum.tot ? `<div class="tlsplit">${tlDonut(sum)}<div class="tlleg">${Object.keys(sum.by).sort((a, b) => sum.by[b].m - sum.by[a].m).map(id => `<span style="--gc:${esc(tlG(id).col)}"><i></i>${esc(tlG(id).label)} <b>${Math.round(sum.by[id].m / sum.tot * 100)}%</b></span>`).join("")}</div></div>` : ""}
+    ${tlBars(sum, TL.range === "day")}
+    ${tlFilterHTML()}`;
+}
+function renderTime(){
+  return `<section class="tlwrap"><h2 class="sec">Where did the time go?</h2>
+    <div class="card tlcard">${tlLogHTML()}</div>
+    <h2 class="sec">Logged on ${esc(shortDate(S.date))}</h2>${tlListHTML()}
+    <h2 class="sec">Overview</h2>${tlChartsHTML()}</section>`;
+}
+function tlAdd(m){
+  m = Math.round(Number(m)); if (!TL.g || !TL.s || !(m > 0)) return;
+  const d = getDay(S.date, true); if (!Array.isArray(d.tlog)) d.tlog = [];
+  const id = uid(); d.tlog.push({id, g:TL.g, s:TL.s, m, note:"", at:Date.now()}); touch(S.date);
+  const s = TL.s; TL.s = null; TL.custom = false; TL.focus = id; render(); toast(`Logged ${fmtD(m)} · ${s}`);
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("tl")) return; const a = el.dataset.sx, v = el.dataset.v;
+  if (a === "tlG") { TL.g = TL.g === v ? null : v; TL.s = null; TL.custom = false; TL.edit = false; TL.newSub = false; render(); return; }
+  if (a === "tlS") { TL.s = TL.s === v ? null : v; TL.custom = false; render(); return; }
+  if (a === "tlM") { tlAdd(v); return; }
+  if (a === "tlCustom") { TL.custom = !TL.custom; render(); if (TL.custom) setTimeout(() => { const i = $("#tl-cm"); if (i) i.focus(); }, 30); return; }
+  if (a === "tlCustomSave") { const i = $("#tl-cm"); tlAdd(i && i.value); return; }
+  if (a === "tlNew") { TL.newSub = true; TL.edit = false; render(); setTimeout(() => { const i = $("#tl-new"); if (i) i.focus(); }, 30); return; }
+  if (a === "tlNewSave") { const i = $("#tl-new"), val = i && i.value.trim(); TL.newSub = false; if (val && TL.g) { if (!tlG(TL.g).subs.includes(val)) tlSetGroups(gs => { const g = gs.find(x => x.id === TL.g); if (g) g.subs.push(val); }); TL.s = val; } render(); return; }
+  if (a === "tlEdit") { TL.edit = !TL.edit; TL.newSub = false; render(); return; }
+  if (a === "tlRm") { tlSetGroups(gs => { const g = gs.find(x => x.id === TL.g); if (g) g.subs = g.subs.filter(s => s !== v); }); if (TL.s === v) TL.s = null; render(); toast("Removed from the list · ↶ to undo"); return; }
+  if (a === "tlDel") { const d = S.days[S.date]; if (!d || !d.tlog) return; d.tlog = d.tlog.filter(x => x.id !== v); touch(S.date); render(); toast("Deleted · ↶ to undo"); return; }
+  if (a === "tlRange") { TL.range = v; try { localStorage.setItem("dayStructure.tlRange", v); } catch(err){} render(); return; }
+  if (a === "tlDay") { S.date = v; TL.range = "day"; render(); return; }
+  if (a === "tlWeek") { S.date = v; TL.range = "week"; render(); return; }
+  if (a === "tlHide") { const h = tlHidden().slice(), k = h.indexOf(v); if (k >= 0) h.splice(k, 1); else h.push(v); tlSetHidden(h); render(); return; }
+  if (a === "tlShowAll") { tlSetHidden([]); render(); return; }
+});
+document.addEventListener("change", e => { const i = e.target.closest && e.target.closest(".tlnote"); if (!i) return; const d = S.days[S.date]; const x = d && d.tlog && d.tlog.find(y => y.id === i.dataset.tl); if (!x || x.note === i.value) return; x.note = i.value; touch(S.date); });
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const t = e.target;
+  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && t.classList.contains("tlnote")) { e.preventDefault(); t.blur(); } });
+try { const r = localStorage.getItem("dayStructure.tlRange"); if (r === "day" || r === "week" || r === "month") TL.range = r; } catch(e){}
+
+function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","time","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
 window.addEventListener("hashchange", route);
 
 /* ---------- boot ---------- */
