@@ -466,7 +466,9 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .tlmg .x{border:0;background:none;color:var(--muted);font-size:17px;width:32px;height:32px;flex:none}
 .tlmg .x:disabled{opacity:.25}
 .tlsubl{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.tlsubl li{display:grid;grid-template-columns:minmax(0,1fr) 104px 30px;gap:5px;align-items:center}
+.tlsubl li{display:grid;grid-template-columns:42px minmax(0,1fr) 86px 28px;gap:5px;align-items:center}
+.tlsubl .tlsico{width:42px;text-align:center;padding:7px 2px!important}
+.tlsubl .tlsico::placeholder{opacity:.3;filter:grayscale(1)}
 .tlsubl select{font-size:14px!important;padding:7px 4px!important}
 .tlask{display:grid;gap:6px;background:color-mix(in srgb, var(--bad) 8%, var(--surface));border-radius:8px;padding:8px;font-size:14px}
 .tlask select{flex:1}
@@ -3473,6 +3475,8 @@ function tlListHTML(){
     <input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="What was it, who did you meet? (optional)" enterkeyhint="done"></li>`; }).join("")}</ul>
     <p class="hint">Logged today: <b>${esc(fmtD(tot))}</b> · tap an entry to change it</p>`;
 }
+const TL_EM = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Emoji_Modifier}|\p{Extended_Pictographic}|\p{Regional_Indicator})*)\s*/u;
+function tlSplitEm(x){ const m = String(x).match(TL_EM); return m ? [m[1], x.slice(m[0].length)] : ["", x]; }
 function tlManageHTML(){
   const gs = tlGroups();
   return `<div class="tlmg"><div class="tlmghd"><b>Groups &amp; activities</b><button type="button" class="btn primary" data-sx="tlMg">Done</button></div>
@@ -3482,7 +3486,7 @@ function tlManageHTML(){
       <div class="tlmgrow"><input class="tlico" data-tlg="icon" data-g="${esc(g.id)}" value="${esc(g.icon)}" aria-label="Icon for ${esc(g.label)}" maxlength="4"><input class="tlnm" data-tlg="label" data-g="${esc(g.id)}" value="${esc(g.label)}" aria-label="Group name"><input type="color" class="tlcolr" data-tlg="col" data-g="${esc(g.id)}" value="${esc(g.col)}" aria-label="Colour for ${esc(g.label)}">
         <button type="button" class="x" data-sx="tlGUp" data-v="${esc(g.id)}" aria-label="Move ${esc(g.label)} up"${gi ? "" : " disabled"}>↑</button><button type="button" class="x" data-sx="tlGDel" data-v="${esc(g.id)}" aria-label="Delete group ${esc(g.label)}">🗑</button></div>
       ${del ? `<div class="tlask"><span>Delete <b>${esc(g.label)}</b>? Move its ${g.subs.length + extra.length} activit${g.subs.length + extra.length === 1 ? "y" : "ies"} and past entries to:</span><div class="tlmgrow"><select id="tl-dg">${gs.filter(x => x.id !== g.id).map(x => `<option value="${esc(x.id)}">${esc(x.icon + " " + x.label)}</option>`).join("")}</select><button type="button" class="btn primary" data-sx="tlGDelOk" data-v="${esc(g.id)}">Move &amp; delete</button><button type="button" class="btn" data-sx="tlGDelNo">Cancel</button></div></div>` : ""}
-      <ul class="tlsubl">${g.subs.map(x => `<li><input class="tlnm" data-tls="${esc(x)}" data-g="${esc(g.id)}" value="${esc(x)}" aria-label="Activity name"><select class="tlmv" data-g="${esc(g.id)}" data-s="${esc(x)}" aria-label="Move ${esc(x)} to another group"><option value="">Move to…</option>${gs.filter(y => y.id !== g.id).map(y => `<option value="${esc(y.id)}">${esc(y.icon + " " + y.label)}</option>`).join("")}</select><button type="button" class="x" data-sx="tlSRm" data-g="${esc(g.id)}" data-v="${esc(x)}" aria-label="Remove ${esc(x)} from the list">×</button></li>`).join("")}</ul>
+      <ul class="tlsubl">${g.subs.map(x => { const [em, nm] = tlSplitEm(x); return `<li><input class="tlsico" data-tls="${esc(x)}" data-g="${esc(g.id)}" value="${esc(em)}" placeholder="🙂" aria-label="Emoji for ${esc(nm)}" maxlength="8"><input class="tlnm" data-tls="${esc(x)}" data-g="${esc(g.id)}" value="${esc(nm)}" aria-label="Activity name"><select class="tlmv" data-g="${esc(g.id)}" data-s="${esc(x)}" aria-label="Move ${esc(x)} to another group"><option value="">Move to…</option>${gs.filter(y => y.id !== g.id).map(y => `<option value="${esc(y.id)}">${esc(y.icon + " " + y.label)}</option>`).join("")}</select><button type="button" class="x" data-sx="tlSRm" data-g="${esc(g.id)}" data-v="${esc(x)}" aria-label="Remove ${esc(x)} from the list">×</button></li>`; }).join("")}</ul>
       <span class="tlnew"><input class="tladd" data-g="${esc(g.id)}" type="text" placeholder="＋ Add activity to ${esc(g.label)}" enterkeyhint="done"></span></div>`; }).join("")}
     <button type="button" class="lib tlmgbtn" data-sx="tlGNew">＋ New group</button></div>`;
 }
@@ -3578,7 +3582,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => { const t = e.target; if (!t || !t.dataset) return;
   if (t.dataset.tlg) { const gid = t.dataset.g, f = t.dataset.tlg, val = t.value.trim(); if (!val) { render(); return; } tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (g) g[f] = val; }); render(); return; }
-  if (t.dataset.tls !== undefined && t.classList.contains("tlnm")) { const gid = t.dataset.g, old = t.dataset.tls, val = t.value.trim(); if (!val || val === old) { t.value = old; return; }
+  if (t.dataset.tls !== undefined && (t.classList.contains("tlnm") || t.classList.contains("tlsico"))) { const gid = t.dataset.g, old = t.dataset.tls, li = t.closest("li"), em = li.querySelector(".tlsico").value.trim(), nm = li.querySelector(".tlnm").value.trim(), val = nm ? (em ? em + " " + nm : nm) : ""; if (!val || val === old) { render(); return; }
     tlSetAll(st => { const g = st.tgroups.find(x => x.id === gid); if (!g) return; const i = g.subs.indexOf(old); if (g.subs.includes(val)) g.subs.splice(i, 1); else g.subs[i] = val; tlRemap(st, gid, old, gid, val); }); if (TL.s === old) TL.s = val; render(); toast(`Renamed to ${val}`); return; }
   if (t.classList.contains("tlmv")) { const from = t.dataset.g, x = t.dataset.s, to = t.value; if (!to) return;
     tlSetAll(st => { const fg = st.tgroups.find(y => y.id === from), tg = st.tgroups.find(y => y.id === to); if (fg) fg.subs = fg.subs.filter(y => y !== x); if (tg && !tg.subs.includes(x)) tg.subs.push(x); tlRemap(st, from, x, to, x); }); if (TL.g === from && TL.s === x) TL.s = null; render(); toast(`Moved ${x} to ${tlG(to).label}`); return; }
@@ -3586,7 +3590,7 @@ document.addEventListener("change", e => { const t = e.target; if (!t || !t.data
 });
 document.addEventListener("change", e => { const i = e.target.closest && e.target.closest(".tlnote"); if (!i) return; const d = S.days[S.date]; const x = d && d.tlog && d.tlog.find(y => y.id === i.dataset.tl); if (!x || x.note === i.value) return; x.note = i.value; touch(S.date); });
 document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const t = e.target;
-  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && (t.classList.contains("tlnote") || t.classList.contains("tlnm") || t.classList.contains("tlico") || t.classList.contains("tladd"))) { e.preventDefault(); t.blur(); } else if (t.id === "tl-em") { e.preventDefault(); const b = document.querySelector('[data-sx="tlESave"]'); if (b) b.click(); } });
+  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && (t.classList.contains("tlnote") || t.classList.contains("tlnm") || t.classList.contains("tlico") || t.classList.contains("tlsico") || t.classList.contains("tladd"))) { e.preventDefault(); t.blur(); } else if (t.id === "tl-em") { e.preventDefault(); const b = document.querySelector('[data-sx="tlESave"]'); if (b) b.click(); } });
 try { const r = localStorage.getItem("dayStructure.tlRange"); if (r === "day" || r === "week" || r === "month") TL.range = r; } catch(e){}
 
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","time","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
