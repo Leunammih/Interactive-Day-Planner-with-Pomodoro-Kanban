@@ -472,6 +472,16 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .tlsubl select{font-size:14px!important;padding:7px 4px!important}
 .tlask{display:grid;gap:6px;background:color-mix(in srgb, var(--bad) 8%, var(--surface));border-radius:8px;padding:8px;font-size:14px}
 .tlask select{flex:1}
+.tlst{gap:6px;margin-bottom:8px}
+.tlst button{font-size:14px;padding:8px 12px}
+.tlst button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tlhrs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.tlhrs button,.tlqs button{font:inherit;font-size:15px;padding:8px 0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-family:var(--f-mono)}
+.tlhrs button[aria-pressed="true"]{background:color-mix(in srgb, var(--accent) 18%, var(--surface));border-color:var(--accent);font-weight:700}
+.tlqs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.tlqs button{border-color:var(--accent);font-weight:600}
+.tlfin{display:flex;gap:6px}
+.tlfin .tlnote{flex:1;min-width:0;border-color:var(--accent)}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -3408,7 +3418,8 @@ const TL_GROUPS = [
   {id:"pgrow", icon:"🧘", label:"Personal growth", col:"#8a64a8", subs:["Yoga Nidra","Joe Dispenza meditation","Stillness","Running","Stretching","Yoga","Breathwork","Therapy session","Therapy reflection","Journalling"]}
 ];
 const TL_MINS = [5,10,15,20,30,45,60,75,90,120,150,180,240];
-const TL = { g:null, s:null, custom:false, edit:false, newSub:false, range:"day", focus:null, ed:null, manage:false, delG:null };
+const TL = { g:null, s:null, custom:false, edit:false, newSub:false, range:"day", focus:null, ed:null, manage:false, delG:null, pm:null, ph:null };
+const tlHM = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0"); };
 function tlGroups(){ const st = S.settings && S.settings.tgroups; return Array.isArray(st) && st.length ? st : TL_GROUPS; }
 function tlSetGroups(fn){ S.settings = JSON.parse(JSON.stringify(SET())); S.settings.tgroups = JSON.parse(JSON.stringify(tlGroups())); fn(S.settings.tgroups); touchSettings(); }
 function tlHidden(){ return (S.settings && S.settings.thide) || []; }
@@ -3455,9 +3466,17 @@ function tlLogHTML(){
   }
   if (!g) h += `<button type="button" class="lib tlmgbtn" data-sx="tlMg">✎ Edit groups &amp; activities</button>`;
   if (g && TL.s) {
-    h += `<div class="tlstep"><span class="tlno">3</span><div><div class="quick tlmins">${TL_MINS.map(m => `<button type="button" data-sx="tlM" data-v="${m}">${m < 60 ? m + "m" : fmtD(m).replace(" h", "h").replace(" ", "")}</button>`).join("")}<button type="button" data-sx="tlCustom" aria-pressed="${TL.custom}">Custom</button></div>
+    h += `<div class="tlstep"><span class="tlno">3</span><div><div class="quick tlmins">${TL_MINS.map(m => `<button type="button" data-sx="tlM" data-v="${m}" aria-pressed="${TL.pm === m}">${m < 60 ? m + "m" : fmtD(m).replace(" h", "h").replace(" ", "")}</button>`).join("")}<button type="button" data-sx="tlCustom" aria-pressed="${TL.custom}">Custom</button></div>
       ${TL.custom ? `<span class="tlnew" style="margin-top:6px"><input id="tl-cm" type="number" inputmode="numeric" min="1" max="1440" placeholder="Minutes"><button type="button" class="btn primary" data-sx="tlCustomSave">Log</button></span>` : ""}
-      <p class="hint" style="margin-top:4px">Tap the time to log <b>${esc(TL.s)}</b>. You can add a note after.</p></div></div>`;
+      ${TL.pm ? "" : `<p class="hint" style="margin-top:4px">How long was <b>${esc(TL.s)}</b>?</p>`}</div></div>`;
+  }
+  if (g && TL.s && TL.pm) {
+    const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), sug = Math.round((nowM - TL.pm) / 15) * 15;
+    const hrs = Array.from({length:18}, (_, i) => i + 6);
+    h += `<div class="tlstep"><span class="tlno">4</span><div><p class="hint" style="margin:2px 0 6px">When did it start? <span style="opacity:.8">(optional)</span></p>
+      <div class="quick tlst"><button type="button" class="primary" data-sx="tlT" data-v="${tlHM(sug)}">Just finished · ${tlHM(sug)}</button><button type="button" data-sx="tlT" data-v="">Skip</button></div>
+      <div class="tlhrs">${hrs.map(x => `<button type="button" data-sx="tlH" data-v="${x}" aria-pressed="${TL.ph === x}">${x}</button>`).join("")}</div>
+      ${TL.ph != null ? `<div class="tlqs">${[0,15,30,45].map(q => `<button type="button" data-sx="tlT" data-v="${tlHM(TL.ph * 60 + q)}">${tlHM(TL.ph * 60 + q)}</button>`).join("")}</div>` : `<p class="hint" style="margin-top:4px">Tap the hour, then the quarter.</p>`}</div></div>`;
   }
   return h;
 }
@@ -3468,11 +3487,12 @@ function tlActOptions(cg, cs){
 function tlListHTML(){
   const es = tlEntries(S.date); if (!es.length) return `<p class="hint">Nothing logged for this day yet.</p>`;
   const tot = es.reduce((a, e) => a + e.m, 0);
-  return `<ul class="tllist">${es.map(e => { const g = tlG(e.g), ed = TL.ed === e.id; return `<li style="--gc:${esc(g.col)}"${ed ? ' class="ed"' : ""}><div class="tlrow"><button type="button" class="tlhit" data-sx="tlE" data-v="${esc(e.id)}" aria-expanded="${ed}" aria-label="Edit ${esc(e.s)}"><b>${esc(g.icon)} ${esc(e.s)}</b><span class="tlm">${esc(fmtD(e.m))}</span><span class="tlpen" aria-hidden="true">✎</span></button><button type="button" class="x" data-sx="tlDel" data-v="${esc(e.id)}" aria-label="Delete ${esc(e.s)}">×</button></div>
+  return `<ul class="tllist">${es.map(e => { const g = tlG(e.g), ed = TL.ed === e.id; return `<li style="--gc:${esc(g.col)}"${ed ? ' class="ed"' : ""}><div class="tlrow"><button type="button" class="tlhit" data-sx="tlE" data-v="${esc(e.id)}" aria-expanded="${ed}" aria-label="Edit ${esc(e.s)}"><b>${esc(g.icon)} ${esc(e.s)}</b><span class="tlm">${e.t ? esc(e.t) + " · " : ""}${esc(fmtD(e.m))}</span><span class="tlpen" aria-hidden="true">✎</span></button><button type="button" class="x" data-sx="tlDel" data-v="${esc(e.id)}" aria-label="Delete ${esc(e.s)}">×</button></div>
     ${ed ? `<div class="tledit"><label class="tlfl"><span>Activity</span><select id="tl-es">${tlActOptions(e.g, e.s)}</select></label>
       <div class="tlfl"><span>Time</span><div class="tlmrow"><button type="button" class="btn" data-sx="tlEm" data-v="-15">−15</button><button type="button" class="btn" data-sx="tlEm" data-v="-5">−5</button><input id="tl-em" type="number" inputmode="numeric" min="1" max="1440" value="${e.m}"><span class="tlmu">min</span><button type="button" class="btn" data-sx="tlEm" data-v="5">+5</button><button type="button" class="btn" data-sx="tlEm" data-v="15">+15</button></div></div>
+      <label class="tlfl"><span>Started at (optional)</span><input id="tl-et" type="time" step="300" value="${esc(e.t || "")}"></label>
       <div class="tlbtns"><button type="button" class="btn primary" data-sx="tlESave" data-v="${esc(e.id)}">Save</button><button type="button" class="btn" data-sx="tlE" data-v="${esc(e.id)}">Cancel</button></div></div>` : ""}
-    <input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="What was it, who did you meet? (optional)" enterkeyhint="done"></li>`; }).join("")}</ul>
+    ${TL.focus === e.id ? `<div class="tlfin"><input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="A word or two: what, who? (optional)" enterkeyhint="done"><button type="button" class="btn primary" data-sx="tlFin" data-v="${esc(e.id)}">Finish</button></div>` : `<input class="tlnote" data-tl="${esc(e.id)}" type="text" value="${esc(e.note || "")}" placeholder="What was it, who did you meet? (optional)" enterkeyhint="done">`}</li>`; }).join("")}</ul>
     <p class="hint">Logged today: <b>${esc(fmtD(tot))}</b> · tap an entry to change it</p>`;
 }
 const TL_EM = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D|\p{Emoji_Modifier}|\p{Extended_Pictographic}|\p{Regional_Indicator})*)\s*/u;
@@ -3543,19 +3563,29 @@ function renderTime(){
     <h2 class="sec">Logged on ${esc(shortDate(S.date))}</h2>${tlListHTML()}
     <h2 class="sec">Overview</h2>${tlChartsHTML()}</section>`;
 }
-function tlAdd(m){
+function tlAdd(m, t){
   m = Math.round(Number(m)); if (!TL.g || !TL.s || !(m > 0)) return;
   const d = getDay(S.date, true); if (!Array.isArray(d.tlog)) d.tlog = [];
-  const id = uid(); d.tlog.push({id, g:TL.g, s:TL.s, m, note:"", at:Date.now()}); touch(S.date);
-  const s = TL.s; TL.s = null; TL.custom = false; TL.focus = id; render(); toast(`Logged ${fmtD(m)} · ${s}`);
+  const id = uid(); const x = {id, g:TL.g, s:TL.s, m, note:"", at:Date.now()}; if (t) x.t = t; d.tlog.push(x); touch(S.date);
+  const s = TL.s; TL.s = null; TL.custom = false; TL.pm = null; TL.ph = null; TL.focus = id; render(); toast(`Logged ${fmtD(m)} · ${s}${t ? " · " + t : ""}`);
+  setTimeout(() => { const i = document.querySelector(`.tlfin .tlnote[data-tl="${id}"]`); if (i) { i.scrollIntoView({block:"center", behavior:"smooth"}); i.focus({preventScroll:true}); } }, 40);
+}
+function tlFinish(id){
+  const i = document.querySelector(`.tlnote[data-tl="${id}"]`), d = S.days[S.date], x = d && d.tlog && d.tlog.find(y => y.id === id);
+  if (i && x && x.note !== i.value) { x.note = i.value; touch(S.date); }
+  TL.focus = null; TL.g = null; TL.s = null; TL.pm = null; TL.ph = null; render();
+  setTimeout(() => { const c = document.querySelector(".tlcard"); if (c) c.scrollIntoView({block:"start", behavior:"smooth"}); }, 30);
 }
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-sx]"); if (!el || !el.dataset.sx.startsWith("tl")) return; const a = el.dataset.sx, v = el.dataset.v;
-  if (a === "tlG") { TL.g = TL.g === v ? null : v; TL.s = null; TL.custom = false; TL.edit = false; TL.newSub = false; render(); return; }
-  if (a === "tlS") { TL.s = TL.s === v ? null : v; TL.custom = false; render(); return; }
-  if (a === "tlM") { tlAdd(v); return; }
+  if (a === "tlG") { TL.g = TL.g === v ? null : v; TL.s = null; TL.pm = null; TL.ph = null; TL.custom = false; TL.edit = false; TL.newSub = false; render(); return; }
+  if (a === "tlS") { TL.s = TL.s === v ? null : v; TL.custom = false; TL.pm = null; TL.ph = null; render(); return; }
+  if (a === "tlM") { TL.pm = Number(v); TL.ph = null; TL.custom = false; render(); return; }
+  if (a === "tlH") { TL.ph = TL.ph === Number(v) ? null : Number(v); render(); return; }
+  if (a === "tlT") { tlAdd(TL.pm, v); return; }
+  if (a === "tlFin") { tlFinish(v); return; }
   if (a === "tlCustom") { TL.custom = !TL.custom; render(); if (TL.custom) setTimeout(() => { const i = $("#tl-cm"); if (i) i.focus(); }, 30); return; }
-  if (a === "tlCustomSave") { const i = $("#tl-cm"); tlAdd(i && i.value); return; }
+  if (a === "tlCustomSave") { const i = $("#tl-cm"), m = Math.round(Number(i && i.value)); if (m > 0) { TL.pm = Math.min(1440, m); TL.ph = null; TL.custom = false; render(); } return; }
   if (a === "tlNew") { TL.newSub = true; TL.edit = false; render(); setTimeout(() => { const i = $("#tl-new"); if (i) i.focus(); }, 30); return; }
   if (a === "tlNewSave") { const i = $("#tl-new"), val = i && i.value.trim(); TL.newSub = false; if (val && TL.g) { if (!tlG(TL.g).subs.includes(val)) tlSetAll(st => { const g = st.tgroups.find(x => x.id === TL.g); if (g) g.subs.push(val); delete st.tmap[TL.g + "|" + val]; }); TL.s = val; } render(); return; }
   if (a === "tlEdit") { TL.edit = !TL.edit; TL.newSub = false; render(); return; }
@@ -3563,7 +3593,7 @@ document.addEventListener("click", e => {
   if (a === "tlE") { TL.ed = TL.ed === v ? null : v; render(); return; }
   if (a === "tlEm") { const i = $("#tl-em"); if (i) i.value = Math.max(1, (Number(i.value) || 0) + Number(v)); return; }
   if (a === "tlESave") { const d = S.days[S.date], x = d && d.tlog && d.tlog.find(y => y.id === v), sel = $("#tl-es"), mi = $("#tl-em"); if (!x || !sel) return;
-    const k = sel.value, j = k.indexOf("|"), m = Math.round(Number(mi && mi.value)); x.g = k.slice(0, j); x.s = k.slice(j + 1); if (m > 0) x.m = Math.min(1440, m); x.upd = Date.now(); touch(S.date); TL.ed = null; render(); toast("Updated · ↶ to undo"); return; }
+    const k = sel.value, j = k.indexOf("|"), m = Math.round(Number(mi && mi.value)); x.g = k.slice(0, j); x.s = k.slice(j + 1); if (m > 0) x.m = Math.min(1440, m); const ti = $("#tl-et"); if (ti) { if (ti.value) x.t = ti.value.slice(0, 5); else delete x.t; } x.upd = Date.now(); touch(S.date); TL.ed = null; render(); toast("Updated · ↶ to undo"); return; }
   if (a === "tlGUp") { tlSetAll(st => { const i = st.tgroups.findIndex(g => g.id === v); if (i > 0) { const [g] = st.tgroups.splice(i, 1); st.tgroups.splice(i - 1, 0, g); } }); render(); return; }
   if (a === "tlGNew") { const id = "g" + uid(); tlSetAll(st => st.tgroups.push({id, icon:"⭐", label:"New group", col:"#5a7fb0", subs:[]})); render(); setTimeout(() => { const i = document.querySelector(`[data-tlg="label"][data-g="${id}"]`); if (i) { i.focus(); i.select(); } }, 30); return; }
   if (a === "tlGDel") { const g = tlG(v); if (!g.subs.length && !tlUsed(v).length) { if (tlGroups().length < 2) return; tlSetAll(st => { st.tgroups = st.tgroups.filter(x => x.id !== v); }); if (TL.g === v) TL.g = null; render(); toast("Group deleted · ↶ to undo"); return; } TL.delG = TL.delG === v ? null : v; render(); return; }
@@ -3590,7 +3620,7 @@ document.addEventListener("change", e => { const t = e.target; if (!t || !t.data
 });
 document.addEventListener("change", e => { const i = e.target.closest && e.target.closest(".tlnote"); if (!i) return; const d = S.days[S.date]; const x = d && d.tlog && d.tlog.find(y => y.id === i.dataset.tl); if (!x || x.note === i.value) return; x.note = i.value; touch(S.date); });
 document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const t = e.target;
-  if (t.id === "tl-cm") { e.preventDefault(); tlAdd(t.value); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && (t.classList.contains("tlnote") || t.classList.contains("tlnm") || t.classList.contains("tlico") || t.classList.contains("tlsico") || t.classList.contains("tladd"))) { e.preventDefault(); t.blur(); } else if (t.id === "tl-em") { e.preventDefault(); const b = document.querySelector('[data-sx="tlESave"]'); if (b) b.click(); } });
+  if (t.id === "tl-cm") { e.preventDefault(); const b = document.querySelector('[data-sx="tlCustomSave"]'); if (b) b.click(); } else if (t.classList && t.classList.contains("tlnote") && t.closest(".tlfin")) { e.preventDefault(); tlFinish(t.dataset.tl); } else if (t.id === "tl-new") { e.preventDefault(); const b = document.querySelector('[data-sx="tlNewSave"]'); if (b) b.click(); } else if (t.classList && (t.classList.contains("tlnote") || t.classList.contains("tlnm") || t.classList.contains("tlico") || t.classList.contains("tlsico") || t.classList.contains("tladd"))) { e.preventDefault(); t.blur(); } else if (t.id === "tl-em") { e.preventDefault(); const b = document.querySelector('[data-sx="tlESave"]'); if (b) b.click(); } });
 try { const r = localStorage.getItem("dayStructure.tlRange"); if (r === "day" || r === "week" || r === "month") TL.range = r; } catch(e){}
 
 function route(){ const h = location.hash.slice(1); S.view = ["backlog","plan","actual","review","table","time","requests"].includes(h) ? h : (S.view || "plan"); S.confirmDel = null; render(); }
