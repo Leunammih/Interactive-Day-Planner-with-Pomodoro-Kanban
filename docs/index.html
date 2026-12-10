@@ -490,6 +490,11 @@ ul.ritems li.done{color:var(--muted);text-decoration:line-through}
 .tlqs button{border-color:var(--accent);font-weight:600}
 .tlfin{display:flex;gap:6px}
 .tlfin .tlnote{flex:1;min-width:0;border-color:var(--accent)}
+.blforce{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:15px;z-index:30;width:min(360px,calc(100% - 32px));box-sizing:border-box;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.blforce p{margin:0 0 10px}
+.blforce div{display:flex;gap:8px;flex-wrap:wrap}
+.blforce .btn{flex:1}
+.blforce .btn:not(.primary){background:transparent;color:var(--bg);border:1px solid color-mix(in srgb, var(--bg) 50%, transparent)}
 .subadd{margin-left:14px}
 .psub{display:grid;gap:6px;margin-top:6px}
 .psub>small{margin-left:14px}
@@ -2558,7 +2563,22 @@ function blSuggest(d){
   return out;
 }
 /* ticking an item anywhere: backlog, all day plans and Pomodoros follow */
-function blLockDone(it){ const n = it ? blDesc(it.id).filter(k => !isClosed(k)).length : 0; if (n) toast(`${blShort(it.title)} still has ${n} open sub-item${n === 1 ? "" : "s"}. Tick ${n === 1 ? "it" : "them"} first.`); return n > 0; }
+function blLockDone(it){ const n = it ? blDesc(it.id).filter(k => !isClosed(k)).length : 0; if (n) blForceAsk(it, n); return n > 0; }
+/* a project with open sub-items: offer to tick them all and finish it anyway */
+function blForceAsk(it, n){
+  const old = document.getElementById("blForce"); if (old) old.remove();
+  const box = document.createElement("div"); box.id = "blForce"; box.className = "blforce"; box.setAttribute("role", "alertdialog");
+  box.innerHTML = `<p><b>${esc(blShort(it.title))}</b> still has ${n} open sub-item${n === 1 ? "" : "s"}.</p><div><button type="button" class="btn primary" data-f="ok">Complete all &amp; finish</button><button type="button" class="btn" data-f="no">Cancel</button></div>`;
+  document.body.appendChild(box);
+  const close = () => { box.remove(); clearTimeout(tm); }, tm = setTimeout(close, 12000);
+  box.addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; close(); if (b.dataset.f !== "ok") return; blForceDone(it); });
+}
+function blForceDone(it){
+  const open = blDesc(it.id).filter(k => !isClosed(k)).reverse();
+  open.forEach(k => { k.prevCol = k.col; blMove(k, "done"); blLog(k, "done", "Completed with " + blShort(it.title)); if (typeof blSyncDone === "function") blSyncDone(k); });
+  if (!isClosed(it)) { it.prevCol = it.col; blMove(it, "done"); blLog(it, "done", "Finished, sub-items completed too"); if (typeof blSyncDone === "function") blSyncDone(it); }
+  touchBacklog(); render(); toast(`☑️ ${blShort(it.title)} done, with ${open.length} sub-item${open.length === 1 ? "" : "s"}`);
+}
 function blSetDone(it, done, where){
   if (!it) return false;
   if (done && !isClosed(it) && blLockDone(it)) return false;
@@ -3362,7 +3382,7 @@ document.addEventListener("click", e => { const el = e.target.closest("[data-sx]
   const n = (d.picks || []).filter(p => p.main === i && !(p.bl ? isClosed(blGet(p.bl) || {col: "done"}) : p.done)).length;
   pomoPickSheet("Put into a Pomodoro", (d.priorities[i] || "Main task " + (i + 1)) + (n ? ` · with its ${n} open subtask${n === 1 ? "" : "s"}` : ""), mainPomo(d, i), null, (r, d) => { mainToPomo(d, i, r); toast(r ? "In the " + fmtT(r.planStart) + " Pomodoro" + (n ? " with " + n + " subtask" + (n === 1 ? "" : "s") : "") : "Taken out of the Pomodoro"); }); });
 /* v35: tell me when a newer version is live, and offer the reload */
-const APP_VERSION = "20261210111131";
+const APP_VERSION = "20261210215712";
 let UPD_SHOWN = false;
 async function checkUpdate(){
   if (UPD_SHOWN || !/^\d{14}$/.test(APP_VERSION) || !navigator.onLine) return;
